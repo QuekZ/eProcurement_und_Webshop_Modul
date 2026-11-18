@@ -6,11 +6,14 @@ const { init } = require('./db/db');
 const { loadUser } = require('./middleware/auth');
 const { OBJECT_TYPES } = require('./services/catalog');
 const { LEVEL_LABELS } = require('./services/access');
+const { UPLOAD_DIR, UPLOAD_URL, STATUS_LABELS: LISTING_STATUS, CONDITIONS, CONDITIONS_BY_TYPE } = require('./services/marketplace');
 
 const app = express();
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
+// Hochgeladene Kundenfotos: nosniff, damit der Browser sie nie als etwas anderes als Bilder ausführt.
+app.use(UPLOAD_URL, (req, res, next) => { res.set('X-Content-Type-Options', 'nosniff'); next(); }, express.static(UPLOAD_DIR));
 app.use(express.static(path.join(__dirname, '..', 'public')));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
@@ -38,6 +41,9 @@ app.use((req, res, next) => {
   res.locals.date = (d) => (d ? toDate(d).toLocaleDateString('de-DE') : '–');
   res.locals.datetime = (d) => (d ? toDate(d).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '–');
   res.locals.OBJECT_TYPES = OBJECT_TYPES;
+  res.locals.LISTING_STATUS = LISTING_STATUS;
+  res.locals.CONDITIONS = CONDITIONS;
+  res.locals.CONDITIONS_BY_TYPE = CONDITIONS_BY_TYPE;
   res.locals.LEVEL_LABELS = LEVEL_LABELS;
   res.locals.STATUS_LABELS = STATUS_LABELS;
   res.locals.path = req.path;
@@ -53,6 +59,7 @@ app.use('/', require('./routes/auth'));
 app.use('/', require('./routes/shop'));
 app.use('/warenkorb', require('./routes/cart'));
 app.use('/verhandlungen', require('./routes/negotiations'));
+app.use('/marktplatz', require('./routes/marketplace'));
 app.use('/partner', require('./routes/partners'));
 app.use('/support', require('./routes/support'));
 app.use('/konto', require('./routes/account'));

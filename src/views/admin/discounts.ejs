@@ -1,0 +1,32 @@
+<%- include('../partials/header') %>
+<%- include('../partials/admin-nav') %>
+<h1>Rabattcodes</h1>
+<section class="panel">
+  <table class="table">
+    <tr><th>Code</th><th>Rabatt</th><th>Eingelöst</th><th>Limit</th><th>Status</th><th>Angelegt</th><th></th></tr>
+    <% list.forEach((d) => { %>
+    <tr class="<%= d.active ? '' : 'inactive' %>">
+      <td><code><%= d.code %></code></td><td>−<%= d.percent %> %</td><td><%= d.uses %></td><td><%= d.max_uses || 'unbegrenzt' %></td>
+      <td><span class="status <%= d.active ? 's-aktiv' : 's-abgelehnt' %>"><%= d.active ? 'aktiv' : 'deaktiviert' %></span></td>
+      <td><%= date(d.created_at) %></td>
+      <td class="right">
+        <form method="post" action="/admin/rabattcodes/<%= encodeURIComponent(d.code) %>" class="inline">
+          <button class="btn small" name="action" value="toggle"><%= d.active ? 'Deaktivieren' : 'Aktivieren' %></button>
+          <button class="btn small danger" name="action" value="delete" onclick="return confirm('Rabattcode <%= d.code %> löschen?')">Löschen</button>
+        </form>
+      </td>
+    </tr>
+    <% }) %>
+  </table>
+  <% if (!list.length) { %><p class="muted">Noch keine Rabattcodes.</p><% } %>
+</section>
+<form method="post" action="/admin/rabattcodes" class="panel form">
+  <h2>Neuen Rabattcode anlegen</h2>
+  <div class="grid3">
+    <label>Code <input name="code" required pattern="[A-Za-z0-9\-]{3,30}" placeholder="SOMMER25"></label>
+    <label>Rabatt in % <input type="number" name="percent" min="1" max="90" required value="10"></label>
+    <label>Max. Einlösungen <input type="number" name="max_uses" min="1" placeholder="leer = unbegrenzt"></label>
+  </div>
+  <button class="btn primary">Anlegen</button>
+</form>
+<%- include('../partials/footer') %>

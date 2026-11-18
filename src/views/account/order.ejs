@@ -1,20 +1,33 @@
 <%- include('../partials/header') %>
-<p class="small"><a href="/konto/bestellungen">← Bestellungen</a></p>
+<% if (justOrdered) { %><%- include('../partials/checkout-steps', { step: 3 }) %><% } %>
+<% const isGuest = typeof guest !== 'undefined' && guest; %>
+<% if (!isGuest) { %><p class="small"><a href="/konto/bestellungen">← Bestellungen</a></p><% } %>
 <h1>Bestellung <%= order.order_no %></h1>
 <p class="muted">vom <%= date(order.created_at) %> · Kanal: <%= order.channel %><% if (contract) { %> · aus Vertrag <a href="/verhandlungen/vertrag/<%= contract.id %>"><%= contract.contract_no %></a><% } %></p>
+<% const codes = order.items.filter((i) => i.license_key); %>
+<% if (codes.length) { %>
+  <section class="panel code-box">
+    <h2>Dein Game-Code<%= codes.length > 1 ? 's' : '' %></h2>
+    <% codes.forEach((i) => { %><p><strong><%= i.name %></strong> <span class="muted small"><%= i.sku %></span><br><code class="game-code"><%= i.license_key %></code></p><% }) %>
+    <% if (order.email) { %><p class="small muted">Eine Kopie wurde an <strong><%= order.email %></strong> gesendet (Demo – es wird keine echte E-Mail verschickt).</p><% } %>
+  </section>
+<% } else if (order.items.some((i) => i.object_type === 'digital')) { %>
+  <p class="flash info">Dein Game-Code erscheint hier, sobald die Zahlung eingegangen ist<%= order.email ? ' – zusätzlich per E-Mail an ' + order.email : '' %>.</p>
+<% } %>
 <section class="panel"><%- include('../partials/order-timeline', { order }) %></section>
 <div class="grid product-detail">
   <section class="panel">
     <h3>Positionen</h3>
     <table class="table">
-      <tr><th>Produkt</th><th>Art</th><th>Menge</th><th>Preis</th><th>Lizenz / Zugang</th></tr>
+      <tr><th>Produkt</th><th>Art</th><th>Menge</th><th>Preis</th><th>Spiel-Code</th></tr>
       <% order.items.forEach((i) => { %>
       <tr>
         <td><%= i.name %> <span class="muted small"><%= i.sku %></span></td>
         <td><span class="tag type-<%= i.object_type %>"><%= OBJECT_TYPES[i.object_type] %></span></td>
         <td><%= i.quantity %></td><td><%= eur(i.unit_price) %></td>
-        <td><% if (i.object_type === 'physical') { %><span class="muted">Versand</span>
-            <% } else if (i.license_key) { %><code><%= i.license_key %></code>
+        <td><% if (i.object_type === 'physical') { %><span class="muted">CD wird versandt</span>
+            <% } else if (i.object_type === 'semi_digital') { %><span class="muted">Code-Karte liegt der Box bei</span>
+            <% } else if (i.license_key) { %><code class="game-code"><%= i.license_key %></code>
             <% } else { %><span class="muted">nach Zahlungseingang</span><% } %></td>
       </tr>
       <% }) %>
@@ -26,16 +39,27 @@
       <tr><th>Zahlungsart</th><td><%= order.payment_method %></td></tr>
       <tr><th>Zahlungsstatus</th><td><span class="status s-<%= order.payment_status %>"><%= order.payment_status %></span></td></tr>
       <tr><th>Zahlungsreferenz</th><td><%= order.payment_ref %></td></tr>
+      <% if (order.customer_name) { %><tr><th>Kunde</th><td><%= order.customer_name %><%= order.user_id ? '' : ' (Gast)' %></td></tr><% } %>
+      <% if (order.email) { %><tr><th>E-Mail</th><td><%= order.email %></td></tr><% } %>
+      <% if (order.billing_address) { %><tr><th>Rechnungsadresse</th><td><%= order.billing_address %></td></tr><% } %>
       <% if (order.shipping_address) { %><tr><th>Lieferadresse</th><td><%= order.shipping_address %></td></tr><% } %>
       <tr><th>Versand</th><td><%= order.tracking_no ? order.carrier + ' · ' + order.tracking_no : (order.shipping_address ? 'noch nicht versandt' : 'entfällt') %></td></tr>
     </table>
     <table class="table totals">
       <tr><td>Zwischensumme</td><td class="right"><%= eur(order.subtotal) %></td></tr>
+      <% if (Number(order.discount)) { %><tr><td>Rabatt <%= order.discount_code %></td><td class="right">−<%= eur(order.discount) %></td></tr><% } %>
       <tr><td>Versand</td><td class="right"><%= eur(order.shipping_cost) %></td></tr>
       <tr class="sum"><td>Gesamt</td><td class="right"><%= eur(order.total) %></td></tr>
     </table>
     <% if (order.payment_method === 'vorkasse' && order.payment_status === 'offen') { %>
       <p class="flash info small">Bitte überweisen Sie <%= eur(order.total) %> mit Verwendungszweck <strong><%= order.payment_ref %></strong>.</p>
+    <% } %>
+    <% if (canRefund) { %>
+      <form method="post" action="/konto/bestellungen/<%= order.id %>/erstatten"><button class="btn danger block">Rückerstattung beantragen</button></form>
+    <% } else if (isGuest && order.status !== 'storniert' && order.items.every((i) => i.object_type === 'physical')) { %>
+      <p class="small muted">Rückerstattung für Gastbestellungen bitte über den <a href="/support">Support</a> anfragen.</p>
+    <% } else if (order.status !== 'storniert') { %>
+      <p class="small muted">Keine Rückerstattung: Bestellungen mit Game-Code oder Box mit Game-Code sind ausgeschlossen.</p>
     <% } %>
     <a class="btn block" href="/support">Frage zur Bestellung?</a>
   </aside>

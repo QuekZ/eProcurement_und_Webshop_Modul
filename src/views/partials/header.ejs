@@ -3,34 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><%= title %> · eProcure Shop</title>
+  <title><%= title %> · G4Y – Games for You</title>
   <link rel="stylesheet" href="/css/style.css">
 </head>
-<body>
+<body class="<%= typeof bodyClass !== 'undefined' ? bodyClass : '' %>">
+<% const q = typeof query !== 'undefined' ? query : {}; %>
 <header class="topbar">
-  <div class="wrap topbar-inner">
-    <a class="brand" href="/">eProcure<span>Shop</span></a>
-    <form class="search" action="/produkte">
-      <input name="q" placeholder="Produkte, SKU, Spezifikation suchen …" value="<%= typeof query !== 'undefined' && query.q ? query.q : '' %>">
-    </form>
-    <nav>
-      <a href="/produkte">Produkte</a>
-      <a href="/partner">Marktpartner</a>
-      <% if (user) { %><a href="/verhandlungen">Verhandlungen</a><% } %>
-      <a href="/support">Support</a>
-      <% if (user && user.role !== 'customer') { %><a href="/admin" class="pill">Backoffice</a><% } %>
-      <a href="/warenkorb">Warenkorb<% if (cartCount) { %> <span class="count"><%= cartCount %></span><% } %></a>
-      <% if (user) { %>
-        <a href="/konto"><%= user.name.split(' ')[0] %></a>
-        <form method="post" action="/logout" class="inline"><button class="link">Abmelden</button></form>
-      <% } else { %>
-        <a href="/login" class="pill">Anmelden</a>
-      <% } %>
-    </nav>
-  </div>
-  <div class="accessbar level-<%= level %>">
-    <div class="wrap">Marktzugang: <strong><%= LEVEL_LABELS[level] %></strong>
-      <% if (!user) { %> · <a href="/registrieren">Registrieren</a> für beschränkte Segmente<% } else if (!user.approved) { %> · Antrag auf „<%= LEVEL_LABELS[user.requested_level] %>“ in Prüfung<% } %>
+  <div class="topbar-inner">
+    <a class="brand" href="/" aria-label="Games for You – Startseite">
+      <svg class="brand-mark" viewBox="0 0 64 40" width="54" height="34" aria-hidden="true">
+        <path fill="#e3262e" d="M16 2h32c8 0 13 6 15 15l1 9c1 8-4 13-9 12-3-.5-5-3-7-6l-3-4H19l-3 4c-2 3-4 5.5-7 6-5 1-10-4-9-12l1-9C3 8 8 2 16 2Z"/>
+        <path fill="#0b0b0c" d="M14 13h4v4h4v4h-4v4h-4v-4h-4v-4h4v-4Z"/>
+        <circle cx="46" cy="15" r="2.6" fill="#0b0b0c"/><circle cx="52" cy="21" r="2.6" fill="#0b0b0c"/>
+        <circle cx="40" cy="21" r="2.6" fill="#0b0b0c"/><circle cx="46" cy="27" r="2.6" fill="#0b0b0c"/>
+      </svg>
+      <span class="brand-text"><span class="g4y">G<em>4</em>Y</span><small>Games for You</small></span>
+    </a>
+
+    <div class="topbar-center">
+      <nav class="toplinks" aria-label="Hauptmenü">
+        <a href="/produkte">Alle Spiele</a>
+        <a href="/partner">Marktpartner</a>
+        <a href="/marktplatz">Verhandlungen</a>
+        <a href="/support">Support</a>
+        <% if (user && ['admin', 'datapfleger'].includes(user.role)) { %><a href="/admin" class="hot">⚡ Backoffice</a><% } %>
+        <a href="/produkte?deals=1" class="deals"><span class="pct">%</span> Deals</a>
+      </nav>
+      <form class="platform-pill" action="/produkte" role="search">
+        <a href="/produkte?category=1" class="<%= q.category == 1 ? 'active' : '' %>">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3 4h18v12H3V4Zm2 2v8h14V6H5Zm3 12h8v2H8v-2Z"/></svg>PC</a>
+        <a href="/produkte?category=3" class="<%= q.category == 3 ? 'active' : '' %>">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 3l4 1.3v14.4l-4-1.3V3Zm5 4.5c3 .6 5 1.7 5 3.5 0 1.6-1.9 2-5 1.2v-2c1.8.5 2.8.4 2.8-.2S15.6 9.4 14 9V7.5ZM8 14.6v2l-4.5 1.6C1.6 17.6 1.8 16 4 15.2l4-1.4v.8Z"/></svg>PlayStation 5</a>
+        <a href="/produkte?category=2" class="<%= q.category == 2 ? 'active' : '' %>">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-4.6 4.2C9 6.9 10.6 8.3 12 9.6c1.4-1.3 3-2.7 4.6-3.4A8 8 0 0 1 18.8 17c-1.3-2.6-3.6-5-6.8-7.6-3.2 2.6-5.5 5-6.8 7.6A8 8 0 0 1 7.4 6.2Z"/></svg>Xbox</a>
+        <input name="q" aria-label="Spiele suchen" placeholder="Spiel suchen …" value="<%= q.q || '' %>">
+        <button class="search-btn" aria-label="Suchen">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M10 2a8 8 0 0 1 6.3 12.9l5.4 5.4-1.4 1.4-5.4-5.4A8 8 0 1 1 10 2Zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z"/></svg>
+        </button>
+      </form>
+    </div>
+
+    <div class="account-area">
+      <a href="/warenkorb" class="icon-link" title="Warenkorb" aria-label="Warenkorb">
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM5.2 4l.4 2H21l-2 8H7.4l.4 2H19v2H6.2L3.6 4H1V2h3.8l.4 2Z"/></svg>
+        <% if (cartCount) { %><span class="count"><%= cartCount %></span><% } %>
+      </a>
+      <a href="<%= user ? '/konto' : '/login' %>" class="account-btn" title="<%= user ? 'Mein Konto (' + user.name + ')' : 'Anmelden' %>" aria-label="<%= user ? 'Mein Konto' : 'Anmelden' %>">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm-7.5 9c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6"/></svg>
+      </a>
+      <% if (user) { %><form method="post" action="/logout" class="inline"><button class="link small">Abmelden</button></form><% } %>
     </div>
   </div>
 </header>

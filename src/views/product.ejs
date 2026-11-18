@@ -1,81 +1,216 @@
 <%- include('partials/header') %>
-<p class="small"><a href="/produkte">← Produkte</a> / <%= product.category_name %></p>
-<div class="grid product-detail">
-  <section class="panel">
+<%
+  const EDITIONS = ['digital', 'semi_digital', 'physical'];
+  // Variante für Plattform/Edition finden; fehlt die Edition auf der Plattform, irgendeine Edition dort
+  const pick = (catId, type) => variants.find((v) => v.category_id === catId && v.object_type === type) || variants.find((v) => v.category_id === catId);
+  const scoreClass = (s) => (s >= 8 ? 'good' : s >= 6 ? 'ok' : 'bad');
+  const isPc = product.category_id === 1;
+%>
+<p class="small crumbs"><a href="/produkte">Alle Spiele</a> / <a href="/produkte?category=<%= product.category_id %>"><%= product.category_name %></a> / <%= product.name %></p>
+
+<section class="pd-hero">
+  <div class="pd-media">
+    <% if (product.cover) { %><img class="detail-cover" src="<%= product.cover %>" alt="Cover von <%= product.name %>">
+    <% } else { %><div class="cover cover-<%= product.sku.split('-')[0] %> pd-fallback"><span class="cover-title"><%= product.name %></span></div><% } %>
+  </div>
+
+  <div class="pd-buy panel">
     <div class="tags">
+      <span class="tag"><%= product.category_name %></span>
       <span class="tag type-<%= product.object_type %>"><%= OBJECT_TYPES[product.object_type] %></span>
-      <span class="tag level-<%= product.access_level %>"><%= LEVEL_LABELS[product.access_level] %>er Markt</span>
+      <% if (product.preorder) { %><span class="tag-preorder">VORBESTELLUNG</span><% } %>
+      <% if (user && user.role === 'admin') { %><span class="tag level-<%= product.access_level %>"><%= LEVEL_LABELS[product.access_level] %>er Markt</span><% } %>
       <% if (product.negotiable) { %><span class="tag nego">verhandelbar</span><% } %>
     </div>
-    <h1><%= product.name %></h1>
-    <p><%= product.description %></p>
+    <h1><%= product.name %> <span class="muted pd-platform">– <%= product.category_name %></span></h1>
 
-    <h3>Produktinformationen</h3>
-    <table class="table">
-      <tr><th>Artikelnummer</th><td><%= product.sku %></td></tr>
-      <tr><th>Verwendungszweck</th><td><%= product.usage_purpose || '–' %></td></tr>
-      <tr><th>Qualität</th><td><%= product.quality %></td></tr>
-      <% Object.entries(product.specs).forEach(([k, v]) => { %><tr><th><%= k %></th><td><%= v %></td></tr><% }) %>
-      <tr><th>Abwicklung</th><td>
-        <% if (product.object_type === 'digital') { %>Lizenzschlüssel / Download sofort nach Zahlung, kein Versand
-        <% } else if (product.object_type === 'semi_digital') { %>Versand in <%= product.delivery_days %> Tagen + Lizenzschlüssel sofort nach Zahlung
-        <% } else { %>Versand in <%= product.delivery_days %> Tagen · <%= product.weight_kg %> kg · Bestand: <%= product.stock %><% } %>
-      </td></tr>
-    </table>
+    <ul class="pd-checks">
+      <li><%= product.object_type === 'digital' ? 'Game-Code sofort nach Zahlung' : 'Lieferung per Post in ' + product.delivery_days + ' Tagen' %></li>
+      <li><%= product.preorder ? 'Release: ' + product.release_label : (product.object_type === 'digital' || product.stock > 0 ? 'Auf Lager' : 'Ausverkauft') %></li>
+      <li>Rückerstattung <%= product.object_type === 'physical' ? 'möglich' : 'nicht möglich' %></li>
+    </ul>
 
-    <h3>Marktteilnehmer</h3>
-    <table class="table">
-      <tr><th>Anbieter</th><td><a href="/partner/<%= supplier.id %>"><%= supplier.name %></a> <%= supplier.certified ? '✓ zertifiziert' : '' %></td></tr>
-      <tr><th>Adresse</th><td><%= supplier.street %>, <%= supplier.city %> (<%= supplier.country %>)</td></tr>
-      <tr><th>Bonität</th><td><%= supplier.credit_rating %> (Score <%= supplier.credit_score %>/100)</td></tr>
-      <tr><th>Referenzen</th><td><%= supplier.references_text %></td></tr>
-    </table>
-  </section>
-
-  <aside>
-    <div class="panel">
-      <div class="price big"><%= eur(product.price) %></div>
-      <p class="muted small">zzgl. Versand<%= product.object_type === 'digital' ? ' entfällt' : '' %></p>
-      <% if (match) { %>
-        <div class="match"><div class="bar"><span style="width: <%= match.score %>%"></span></div><span class="small"><%= match.score %> % Match</span></div>
-        <p class="small muted"><%= match.reasons.join(' · ') || 'Passt kaum zu Ihren Präferenzen' %></p>
-      <% } %>
-      <form method="post" action="/warenkorb/add" class="form">
-        <input type="hidden" name="product_id" value="<%= product.id %>">
-        <label>Menge <input type="number" name="quantity" value="1" min="1"></label>
-        <button class="btn primary block">In den Warenkorb</button>
-      </form>
-    </div>
-
-    <% if (product.negotiable) { %>
-    <div class="panel">
-      <h3>Preis verhandeln</h3>
-      <% if (!user) { %>
-        <p class="small"><a href="/login?next=/produkte/<%= product.id %>">Anmelden</a>, um ein Angebot abzugeben.</p>
-      <% } else { %>
-        <p class="small muted">Geben Sie ein Angebot ab. Unser Verhandlungsagent antwortet sofort; bei Einigung entsteht ein verbindlicher Vertrag.</p>
-        <form method="post" action="/verhandlungen" class="form">
-          <input type="hidden" name="product_id" value="<%= product.id %>">
-          <div class="grid2">
-            <label>Stückpreis (€) <input type="number" step="0.01" name="price" required value="<%= (product.price * 0.85).toFixed(2) %>"></label>
-            <label>Menge <input type="number" name="quantity" min="1" value="10"></label>
-          </div>
-          <label>Zahlungsbedingungen
-            <select name="payment_terms"><option>30 Tage netto</option><option>14 Tage 2 % Skonto</option><option>Vorkasse</option></select></label>
-          <label>Lieferbedingungen (Incoterms)
-            <select name="delivery_terms"><option>DAP (frei Haus)</option><option>EXW (ab Werk)</option><option>DDP (verzollt)</option></select></label>
-          <label>Nachricht <textarea name="message" rows="2"></textarea></label>
-          <button class="btn block">Angebot senden</button>
-        </form>
-      <% } %>
-    </div>
+    <% if (reviews.count) { %>
+      <a class="pd-rating" href="#bewertungen"><span class="score small-score <%= scoreClass(reviews.avg) %>"><%= reviews.avg.toFixed(1) %></span> <%= reviews.count %> Bewertung<%= reviews.count === 1 ? '' : 'en' %></a>
     <% } %>
+
+    <div class="pd-price">
+      <% if (product.discount_pct) { %><s class="old-price"><%= eur(product.list_price) %></s> <span class="pd-pct">−<%= product.discount_pct %>%</span><% } %>
+      <span class="price big"><%= eur(product.price) %></span>
+    </div>
+    <p class="muted small">inkl. MwSt.<%= product.object_type === 'digital' ? ', kein Versand' : ', Versand 5 € (ab 100 € kostenlos)' %></p>
+
+    <% if (variants.length > 1) { %>
+      <div class="pd-variants">
+        <span class="small muted">Plattform</span>
+        <div class="chips">
+          <% platforms.forEach((c) => { const v = pick(c.id, product.object_type); if (!v) return; %>
+            <a class="chip <%= c.id === product.category_id ? 'active' : '' %>" href="/produkte/<%= v.id %>"><%= c.name %></a>
+          <% }) %>
+        </div>
+        <span class="small muted">Edition</span>
+        <div class="chips">
+          <% EDITIONS.forEach((t) => { const v = variants.find((x) => x.category_id === product.category_id && x.object_type === t); if (!v) return; %>
+            <a class="chip <%= t === product.object_type ? 'active' : '' %>" href="/produkte/<%= v.id %>"><%= OBJECT_TYPES[t] %> · <%= eur(v.price) %></a>
+          <% }) %>
+        </div>
+      </div>
+    <% } %>
+
+    <% if (match) { %>
+      <div class="match" title="Berechnet aus deinen Einkaufspräferenzen (Plattform, Edition, Budget)">
+        <span class="small match-label">Passt zu dir</span><div class="bar"><span style="width: <%= match.score %>%"></span></div><span class="small"><%= match.score %> %</span>
+      </div>
+      <p class="small muted match-reasons"><%= match.reasons.join(' · ') || 'Passt kaum zu deinen Präferenzen' %> · <a href="/konto/praeferenzen">Präferenzen ändern</a></p>
+    <% } %>
+    <form method="post" action="/warenkorb/add" class="pd-cart">
+      <input type="hidden" name="product_id" value="<%= product.id %>">
+      <input type="number" name="quantity" value="1" min="1" aria-label="Menge" class="qty">
+      <button class="btn primary pd-cart-btn">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM5.2 4l.4 2H21l-2 8H7.4l.4 2H19v2H6.2L3.6 4H1V2h3.8l.4 2Z"/></svg>
+        <%= product.preorder ? 'Vorbestellen' : 'In den Warenkorb' %>
+      </button>
+    </form>
+  </div>
+</section>
+
+<section class="pd-grid">
+  <div>
+    <h2 class="section-title">Über das Produkt</h2>
+    <% if (info) { %>
+      <p class="pd-about"><%= info.about %></p>
+      <ul class="pd-features"><% info.features.forEach((f) => { %><li><%= f %></li><% }) %></ul>
+    <% } %>
+    <p class="muted"><%= product.description %></p>
+  </div>
+  <aside>
+    <div class="pd-score">
+      <% if (reviews.count) { %>
+        <span class="score <%= scoreClass(reviews.avg) %>"><%= reviews.avg.toFixed(1) %></span>
+        <span>Basierend auf<br><strong><%= reviews.count %> Bewertung<%= reviews.count === 1 ? '' : 'en' %></strong></span>
+      <% } else { %>
+        <span class="score none">–</span><span>Noch keine<br><strong>Bewertungen</strong></span>
+      <% } %>
+    </div>
+    <table class="pd-facts">
+      <tr><th>Herausgeber</th><td><a href="/partner/<%= supplier.id %>"><%= supplier.name %></a></td></tr>
+      <tr><th>Plattform</th><td><%= product.category_name %></td></tr>
+      <tr><th>Edition</th><td><%= OBJECT_TYPES[product.object_type] %></td></tr>
+      <% if (product.specs.Genre) { %><tr><th>Genre</th><td><%= product.specs.Genre %></td></tr><% } %>
+      <% if (product.specs.USK) { %><tr><th>Alterseinstufung</th><td>USK <%= product.specs.USK %></td></tr><% } %>
+      <tr><th>Release</th><td><%= product.release_date ? date(product.release_date) : 'erschienen' %></td></tr>
+      <tr><th>Lieferung</th><td><%= product.object_type === 'digital' ? 'Game-Code im Konto + E-Mail' : (product.object_type === 'semi_digital' ? 'Box mit Code-Karte, ohne CD' : 'Box mit Datenträger') %></td></tr>
+      <tr><th>Artikelnummer</th><td><%= product.sku %></td></tr>
+    </table>
   </aside>
-</div>
+</section>
+
+<% if (info) { %>
+<section class="pd-section">
+  <h2 class="section-title">Systemanforderungen</h2>
+  <% if (isPc && info.pc) { %>
+    <div class="grid grid2">
+      <% [['Minimum', info.pc.min], ['Empfohlen', info.pc.rec]].forEach(([label, r]) => { %>
+        <div class="panel">
+          <h3><%= label %></h3>
+          <table class="pd-facts"><% Object.entries(r).forEach(([k, v]) => { %><tr><th><%= k %></th><td><%= v %></td></tr><% }) %></table>
+        </div>
+      <% }) %>
+    </div>
+  <% } else { %>
+    <div class="panel">
+      <table class="pd-facts">
+        <tr><th>Konsole</th><td><%= product.category_name %></td></tr>
+        <tr><th>Speicherplatz</th><td>ca. <%= info.storage %> GB</td></tr>
+        <tr><th>Online-Funktionen</th><td>Für den Online-Mehrspieler ist ggf. ein kostenpflichtiges Online-Abo der Plattform nötig.</td></tr>
+        <% if (isPc) { %><tr><th>Hinweis</th><td>Für dieses Spiel liegen keine PC-Anforderungen vor.</td></tr><% } %>
+      </table>
+    </div>
+  <% } %>
+</section>
+<% } %>
+
+<% if (gallery.length) { %>
+<section class="pd-section">
+  <h2 class="section-title">Bilder &amp; Inhalte</h2>
+  <div class="gallery">
+    <% gallery.forEach((src, i) => { %>
+      <a href="<%= src %>" target="_blank" rel="noopener"><img src="<%= src %>" alt="<%= product.name %> – Bild <%= i + 1 %>" loading="lazy"></a>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+
+<% if (product.negotiable) { %>
+<section class="pd-section">
+  <div class="panel narrow-left">
+    <h2>Preis verhandeln</h2>
+    <% if (!user) { %>
+      <p class="small"><a href="/login?next=/produkte/<%= product.id %>">Anmelden</a>, um ein Angebot abzugeben.</p>
+    <% } else { %>
+      <p class="small muted">Geben Sie ein Angebot ab. Unser Verhandlungsagent antwortet sofort; bei Einigung entsteht ein verbindlicher Vertrag.</p>
+      <form method="post" action="/verhandlungen" class="form">
+        <input type="hidden" name="product_id" value="<%= product.id %>">
+        <div class="grid2">
+          <label>Stückpreis (€) <input type="number" step="0.01" name="price" required value="<%= (product.price * 0.85).toFixed(2) %>"></label>
+          <label>Menge <input type="number" name="quantity" min="1" value="10"></label>
+        </div>
+        <label>Zahlungsbedingungen
+          <select name="payment_terms"><option>30 Tage netto</option><option>14 Tage 2 % Skonto</option><option>Vorkasse</option></select></label>
+        <label>Lieferbedingungen (Incoterms)
+          <select name="delivery_terms"><option>DAP (frei Haus)</option><option>EXW (ab Werk)</option><option>DDP (verzollt)</option></select></label>
+        <label>Nachricht <textarea name="message" rows="2"></textarea></label>
+        <button class="btn block">Angebot senden</button>
+      </form>
+    <% } %>
+  </div>
+</section>
+<% } %>
+
+<section class="pd-section" id="bewertungen">
+  <h2 class="section-title">Bewertungen <% if (reviews.count) { %><span class="score small-score <%= scoreClass(reviews.avg) %>"><%= reviews.avg.toFixed(1) %></span><% } %></h2>
+  <div class="pd-grid">
+    <div>
+      <% if (!reviews.count) { %><p class="muted">Noch keine Bewertungen – sei der Erste!</p><% } %>
+      <% reviews.list.forEach((r) => { %>
+        <article class="review panel">
+          <div class="row-between">
+            <strong><%= r.author.split(' ')[0] %> <%= r.author.split(' ')[1] ? r.author.split(' ')[1][0] + '.' : '' %></strong>
+            <span class="score small-score <%= scoreClass(r.rating) %>"><%= r.rating %></span>
+          </div>
+          <% if (r.body) { %><p><%= r.body %></p><% } %>
+          <p class="small muted"><%= date(r.updated_at) %></p>
+        </article>
+      <% }) %>
+    </div>
+    <aside class="panel">
+      <% if (user) { %>
+        <h3><%= myReview ? 'Deine Bewertung ändern' : 'Bewertung abgeben' %></h3>
+        <form method="post" action="/produkte/<%= product.id %>/bewertungen" class="form">
+          <fieldset class="rating-pick">
+            <legend>Deine Note (1–10)</legend>
+            <% for (let n = 1; n <= 10; n++) { %>
+              <label><input type="radio" name="rating" value="<%= n %>" required <%= myReview && myReview.rating === n ? 'checked' : '' %>><span><%= n %></span></label>
+            <% } %>
+          </fieldset>
+          <label>Dein Eindruck (optional)
+            <textarea name="body" rows="4" maxlength="2000"><%= myReview ? myReview.body : '' %></textarea></label>
+          <button class="btn primary block"><%= myReview ? 'Bewertung aktualisieren' : 'Bewertung senden' %></button>
+          <p class="small muted">Die Bewertung gilt für das Spiel auf allen Plattformen.</p>
+        </form>
+      <% } else { %>
+        <h3>Bewertung abgeben</h3>
+        <p class="muted">Bewertungen können nur mit Konto abgegeben werden.</p>
+        <a class="btn primary block" href="/login?next=<%= encodeURIComponent('/produkte/' + product.id) %>">Anmelden</a>
+        <a class="btn block" href="/registrieren">Konto erstellen</a>
+      <% } %>
+    </aside>
+  </div>
+</section>
 
 <% if (related.length) { %>
-<section><h2>Ähnliche Produkte</h2>
-  <div class="grid cards"><% related.forEach((p) => { %><%- include('partials/product-card', { p }) %><% }) %></div>
+<section class="pd-section"><h2 class="section-title">Das könnte dir auch gefallen</h2>
+  <div class="grid cards three-up"><% related.forEach((p) => { %><%- include('partials/product-card', { p }) %><% }) %></div>
 </section>
 <% } %>
 <%- include('partials/footer') %>

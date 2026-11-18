@@ -1,0 +1,30 @@
+<%- include('../partials/header') %>
+<%- include('../partials/admin-nav') %>
+<h1>Ankauf &amp; Marktplatz</h1>
+<p class="muted">Kunden bieten ihre Spiele an. Ankaufen, Gegenangebot machen, für den Marktplatz freigeben oder ablehnen – die Entscheidung triffst du auf der Detailseite.</p>
+<nav class="subnav">
+  <a href="/admin/ankauf" class="<%= !status ? 'active' : '' %>">Offen (<%= (counts.angeboten || 0) + (counts.gegenangebot || 0) %>)</a>
+  <% Object.entries(LISTING_STATUS).forEach(([k, v]) => { %>
+    <a href="/admin/ankauf?status=<%= k %>" class="<%= status === k ? 'active' : '' %>"><%= v %> (<%= counts[k] || 0 %>)</a>
+  <% }) %>
+</nav>
+<section class="panel">
+  <% if (!list.length) { %><p class="muted">Keine Angebote in dieser Ansicht.</p><% } else { %>
+  <table class="table">
+    <tr><th></th><th>Spiel</th><th>Plattform / Edition</th><th>Verkäufer</th><th>Wunschpreis</th><th>Gegenangebot</th><th>Status</th><th>Aktualisiert</th></tr>
+    <% list.forEach((l) => { %>
+      <tr>
+        <td><% if (l.cover) { %><img class="admin-thumb" src="<%= l.cover %>" alt=""><% } %></td>
+        <td><a href="/marktplatz/<%= l.id %>"><%= l.title %></a><br><span class="small muted">M-<%= l.id %> · <%= CONDITIONS[l.condition] %></span></td>
+        <td class="small"><%= l.platform %><br><%= OBJECT_TYPES[l.object_type] %></td>
+        <td><%= l.seller_name %></td>
+        <td><strong><%= eur(l.asking_price) %></strong></td>
+        <td><%= l.shop_offer ? eur(l.shop_offer) : '–' %></td>
+        <td><span class="status s-<%= l.status %>"><%= LISTING_STATUS[l.status] %></span></td>
+        <td class="small"><%= datetime(l.updated_at) %></td>
+      </tr>
+    <% }) %>
+  </table>
+  <% } %>
+</section>
+<%- include('../partials/footer') %>

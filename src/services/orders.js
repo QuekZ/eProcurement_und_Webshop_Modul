@@ -6,23 +6,25 @@ const payment = require('./payment');
 const edifact = require('./edifact');
 const { canAccess } = require('./access');
 
-const FREE_SHIPPING_FROM = 250;
+const FREE_SHIPPING_FROM = 100;
+const SHIPPING_FLAT = 5;
 const CARRIERS = ['DHL', 'DPD', 'UPS'];
 
 function needsShipping(objectType) {
   return objectType !== 'digital';
 }
 
-// Versandkosten nur für physische Anteile, gestaffelt nach Gewicht.
+// Versand nur für Boxen: pauschal 5 €, ab 100 € Warenwert der Boxen versandkostenfrei.
 function shippingCost(items) {
   const shippable = items.filter((i) => needsShipping(i.object_type));
   if (!shippable.length) return 0;
   const subtotal = shippable.reduce((s, i) => s + i.unit_price * i.quantity, 0);
-  if (subtotal >= FREE_SHIPPING_FROM) return 0;
-  const weight = shippable.reduce((s, i) => s + Number(i.weight_kg || 0) * i.quantity, 0);
-  if (weight > 30) return 49;
-  if (weight > 5) return 9.9;
-  return 4.9;
+  return subtotal >= FREE_SHIPPING_FROM ? 0 : SHIPPING_FLAT;
+}
+
+// Nur die Box mit CD kann zurückgegeben werden; Codes (digital und in der Box) nicht.
+function refundable(objectType) {
+  return objectType === 'physical';
 }
 
 function licenseKey() {
@@ -33,22 +35,55 @@ function orderNo() {
   return `B${Date.now().toString().slice(-8)}${Math.floor(Math.random() * 90 + 10)}`;
 }
 
+// Gültiger Rabattcode (aktiv, Nutzungslimit nicht erreicht) oder null.
+async function findDiscount(code, trx = db) {
+  if (!code) return null;
+  const row = await trx('discount_codes').where({ code: String(code).trim().toUpperCase(), active: true }).first();
+  if (!row || (row.max_uses !== null && row.uses >= row.max_uses)) return null;
+  return row;
+}
+
+function discountAmount(subtotal, discountRow) {
+  return discountRow ? Math.round(subtotal * discountRow.percent) / 100 : 0;
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 // items: [{ product, quantity, unit_price }]
-async function createOrder({ user, items, paymentMethod, paymentData, address, channel = 'webshop', contractId = null }) {
+// user ist null bei Gastbestellungen; dann sind guest.name und guest.email Pflicht.
+async function createOrder({
+  user, guest = null, items, paymentMethod, paymentData, address, billingAddress = null, discountCode = null, digitalConsent = false,
+  channel = 'webshop', contractId = null,
+}) {
   if (!items.length) throw new Error('Der Warenkorb ist leer.');
   const lines = items.map((i) => ({ ...i.product, quantity: i.quantity, unit_price: Number(i.unit_price ?? i.product.price) }));
   const anyShipping = lines.some((l) => needsShipping(l.object_type));
   if (anyShipping && !address) throw new Error('Für physische Güter wird eine Lieferadresse benötigt.');
+  // § 356 Abs. 5 BGB: Bei digitalen Inhalten erlischt das Widerrufsrecht nur mit ausdrücklicher Zustimmung.
+  if (channel === 'webshop' && lines.some((l) => l.object_type === 'digital') && !digitalConsent) {
+    throw new Error('Bitte bestätigen Sie, dass Sie bei Game-Codes auf Ihr Widerrufsrecht verzichten.');
+  }
+
+  const email = user ? user.email : String(guest?.email || '').trim();
+  const name = user ? user.name : String(guest?.name || '').trim();
+  if (!user && (!name || !EMAIL.test(email))) throw new Error('Bitte Name und eine gültige E-Mail-Adresse angeben – dorthin senden wir Ihren Game-Code.');
+  // Bei reinen Code-Bestellungen ersetzt die Rechnungsadresse die Lieferadresse.
+  const billing = String(billingAddress || '').trim() || (anyShipping ? address : user?.address) || '';
+  if (channel === 'webshop' && !billing) throw new Error('Bitte geben Sie eine Rechnungsadresse an.');
 
   const method = payment.METHODS[paymentMethod];
   if (!method || !canAccess(user, method.minLevel)) throw new Error('Diese Zahlungsart steht Ihnen nicht zur Verfügung.');
 
   const subtotal = Math.round(lines.reduce((s, l) => s + l.unit_price * l.quantity, 0) * 100) / 100;
   const shipping = shippingCost(lines);
+  const discountRow = await findDiscount(discountCode);
+  if (discountCode && !discountRow) throw new Error('Der Rabattcode ist ungültig oder abgelaufen.');
+  const discount = discountAmount(subtotal, discountRow);
   const result = payment.process(paymentMethod, paymentData);
   if (result.status === 'fehlgeschlagen') throw new Error(result.error);
 
   const orderId = await db.transaction(async (trx) => {
+    if (discountRow) await trx('discount_codes').where({ code: discountRow.code }).increment('uses', 1);
     for (const l of lines) {
       const current = await trx('products').where({ id: l.id }).first();
       if (needsShipping(current.object_type) && current.stock < l.quantity) {
@@ -58,15 +93,20 @@ async function createOrder({ user, items, paymentMethod, paymentData, address, c
     }
     const [row] = await trx('orders').insert({
       order_no: orderNo(),
-      user_id: user.id,
+      user_id: user ? user.id : null,
+      email,
+      customer_name: name,
       channel,
       payment_method: paymentMethod,
       payment_status: result.status,
       payment_ref: result.ref,
       subtotal,
+      discount,
+      discount_code: discountRow ? discountRow.code : null,
       shipping_cost: shipping,
-      total: subtotal + shipping,
+      total: Math.round((subtotal - discount + shipping) * 100) / 100,
       shipping_address: anyShipping ? address : null,
+      billing_address: billing || null,
       contract_id: contractId,
     }).returning('id');
     const id = typeof row === 'object' ? row.id : row;
@@ -81,21 +121,26 @@ async function createOrder({ user, items, paymentMethod, paymentData, address, c
   return getOrder(orderId);
 }
 
-// Freigabe nach Zahlungseingang: Lizenzen für digitale Anteile, Kommissionierung für physische.
+// Freigabe nach Zahlungseingang: Code für Game-Codes (bei der Box liegt er im Paket), Kommissionierung für den Rest.
 async function release(orderId, paid = true) {
   const order = await db('orders').where({ id: orderId }).first();
   const items = await db('order_items').where({ order_id: orderId });
   for (const it of items) {
-    if (it.object_type !== 'physical' && !it.license_key) {
+    if (it.object_type === 'digital' && !it.license_key) {
       await db('order_items').where({ id: it.id }).update({ license_key: licenseKey() });
     }
   }
   const status = items.some((i) => needsShipping(i.object_type)) ? 'in_kommissionierung' : 'abgeschlossen';
   await db('orders').where({ id: orderId }).update({ status, ...(paid ? { payment_status: 'bezahlt' } : {}) });
 
-  const customer = await db('users').where({ id: order.user_id }).first();
   const fresh = await db('orders').where({ id: orderId }).first();
-  await edifact.log('out', 'EDIFACT', 'INVOIC', fresh.order_no, edifact.buildInvoic(fresh, items, customer));
+  await edifact.log('out', 'EDIFACT', 'INVOIC', fresh.order_no, edifact.buildInvoic(fresh, items, await customerOf(order)));
+}
+
+// Kundenangaben einer Bestellung – Konto oder, bei Gästen, die Angaben aus der Bestellung.
+async function customerOf(order) {
+  const user = order.user_id ? await db('users').where({ id: order.user_id }).first() : null;
+  return user || { name: order.customer_name || 'Gast', email: order.email, company: null };
 }
 
 async function markPaid(orderId) {
@@ -112,14 +157,26 @@ async function ship(orderId) {
   await db('orders').where({ id: orderId }).update({ status: 'versandt', carrier, tracking_no: tracking });
   const fresh = await db('orders').where({ id: orderId }).first();
   const items = await db('order_items').where({ order_id: orderId });
-  const customer = await db('users').where({ id: order.user_id }).first();
-  await edifact.log('out', 'EDIFACT', 'DESADV', order.order_no, edifact.buildDesadv(fresh, items, customer));
+  await edifact.log('out', 'EDIFACT', 'DESADV', order.order_no, edifact.buildDesadv(fresh, items, await customerOf(order)));
 }
 
 async function deliver(orderId) {
   const order = await db('orders').where({ id: orderId }).first();
   await db('orders').where({ id: orderId }).update({ status: 'zugestellt' });
   if (order.contract_id) await db('contracts').where({ id: order.contract_id }).update({ status: 'erfuellt' });
+}
+
+// Rückerstattung nur, wenn jede Position eine Box mit CD ist; der Bestand wird zurückgebucht.
+async function refund(orderId) {
+  const order = await getOrder(orderId);
+  if (!order.items.every((i) => refundable(i.object_type))) {
+    throw new Error('Game-Codes und Boxen mit Game-Code sind von der Rückerstattung ausgeschlossen.');
+  }
+  if (order.status === 'storniert') throw new Error('Diese Bestellung wurde bereits erstattet.');
+  await db.transaction(async (trx) => {
+    for (const i of order.items) await trx('products').where({ id: i.product_id }).increment('stock', i.quantity);
+    await trx('orders').where({ id: orderId }).update({ status: 'storniert' });
+  });
 }
 
 async function getOrder(id) {
@@ -129,4 +186,4 @@ async function getOrder(id) {
   return order;
 }
 
-module.exports = { FREE_SHIPPING_FROM, needsShipping, shippingCost, createOrder, release, markPaid, ship, deliver, getOrder };
+module.exports = { FREE_SHIPPING_FROM, needsShipping, refundable, refund, findDiscount, discountAmount, customerOf, shippingCost, createOrder, release, markPaid, ship, deliver, getOrder };

@@ -1,0 +1,18 @@
+<a class="card product-card" href="/marktplatz/<%= l.id %>">
+  <div class="cover listing-cover<%= l.cover ? ' has-img' : '' %>" aria-hidden="true"<% if (l.cover) { %> style="background-image: url('<%= l.cover %>')"<% } %>>
+    <% if (!l.cover) { %><span class="cover-title"><%= l.title %></span><% } %>
+    <span class="cover-platform"><%= l.platform %></span>
+  </div>
+  <div class="card-body">
+    <div class="tags">
+      <span class="tag type-<%= l.object_type %>"><%= OBJECT_TYPES[l.object_type] %></span>
+      <span class="tag"><%= CONDITIONS[l.condition] %></span>
+      <% if (l.status !== 'marktplatz') { %><span class="status s-<%= l.status %>"><%= LISTING_STATUS[l.status] %></span><% } %>
+    </div>
+    <div class="name-price">
+      <h3><%= l.title %></h3>
+      <span class="price-col"><strong class="price"><%= eur(l.final_price || l.asking_price) %></strong></span>
+    </div>
+    <p class="small muted">von <%= l.seller_name.split(' ')[0] %></p>
+  </div>
+</a>

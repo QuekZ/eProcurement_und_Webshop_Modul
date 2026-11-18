@@ -1,0 +1,33 @@
+<%- include('../partials/header') %>
+<%- include('../partials/market-nav') %>
+<div class="row-between market-head">
+  <h1>Meine Angebote &amp; Gebote</h1>
+  <a class="btn primary" href="/marktplatz/verkaufen">+ Spiel verkaufen</a>
+</div>
+<% if (openBids) { %><p class="flash info">Du hast <strong><%= openBids %></strong> offene Preisvorschläge auf deine Spiele.</p><% } %>
+
+<section class="pd-section">
+  <h2 class="section-title">Meine Spiele</h2>
+  <% if (!mine.length) { %><p class="muted">Du hast noch keine Spiele angeboten.</p><% } %>
+  <div class="grid cards three-up"><% mine.forEach((l) => { %><%- include('card', { l }) %><% }) %></div>
+</section>
+
+<section class="pd-section">
+  <h2 class="section-title">Meine Preisvorschläge</h2>
+  <% if (!myBids.length) { %><p class="muted">Noch keine Preisvorschläge abgegeben.</p><% } else { %>
+  <table class="table panel">
+    <tr><th>Spiel</th><th>Wunschpreis</th><th>Dein Vorschlag</th><th>Datum</th><th>Status</th></tr>
+    <% myBids.forEach((b) => { %>
+      <tr><td><a href="/marktplatz/<%= b.listing_id %>"><%= b.title %></a></td><td><%= eur(b.asking_price) %></td><td><strong><%= eur(b.amount) %></strong></td>
+        <td class="small"><%= datetime(b.created_at) %></td><td><span class="status s-<%= b.status %>"><%= b.status %></span></td></tr>
+    <% }) %>
+  </table>
+  <% } %>
+</section>
+
+<section class="pd-section">
+  <h2 class="section-title">Gekauft auf dem Marktplatz</h2>
+  <% if (!purchases.length) { %><p class="muted">Noch nichts gekauft.</p><% } %>
+  <div class="grid cards three-up"><% purchases.forEach((l) => { %><%- include('card', { l }) %><% }) %></div>
+</section>
+<%- include('../partials/footer') %>

@@ -18,7 +18,8 @@
     "express": "^5.3.0",
     "express-session": "^1.19.0",
     "fast-xml-parser": "^5.11.2",
-    "knex": "^3.3.0"
+    "knex": "^3.3.0",
+    "multer": "^2.5.0"
   },
   "engines": {
     "node": ">=18"

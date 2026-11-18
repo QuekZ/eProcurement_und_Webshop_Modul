@@ -1,16 +1,30 @@
 <a class="card product-card" href="/produkte/<%= p.id %>">
-  <div class="tags">
-    <span class="tag type-<%= p.object_type %>"><%= OBJECT_TYPES[p.object_type] %></span>
-    <% if (p.access_level !== 'open') { %><span class="tag level-<%= p.access_level %>"><%= LEVEL_LABELS[p.access_level] %></span><% } %>
-    <% if (p.negotiable) { %><span class="tag nego">verhandelbar</span><% } %>
+  <div class="cover cover-<%= p.sku.split('-')[0] %><%= p.cover ? ' has-img' : '' %>" aria-hidden="true"<% if (p.cover) { %> style="background-image: url('<%= p.cover %>')"<% } %>>
+    <% if (!p.cover) { %><span class="cover-title"><%= p.name %></span><% } %>
+    <span class="cover-platform"><%= p.category_name %></span>
+    <% if (p.discount_pct) { %><span class="badge-discount">−<%= p.discount_pct %>%</span><% } %>
   </div>
-  <h3><%= p.name %></h3>
-  <p class="muted small"><%= p.category_name %> · <%= p.supplier_name %></p>
-  <div class="row-between">
-    <strong class="price"><%= eur(p.price) %></strong>
-    <span class="muted small"><%= p.quality %></span>
+  <div class="card-body">
+    <div class="tags">
+      <span class="tag type-<%= p.object_type %>"><%= OBJECT_TYPES[p.object_type] %></span>
+      <% if (user && user.role === 'admin' && p.access_level !== 'open') { %><span class="tag level-<%= p.access_level %>"><%= LEVEL_LABELS[p.access_level] %></span><% } %>
+      <% if (p.negotiable) { %><span class="tag nego">verhandelbar</span><% } %>
+    </div>
+    <div class="name-price">
+      <h3><%= p.name %></h3>
+      <span class="price-col">
+        <% if (p.discount_pct) { %><s class="old-price"><%= eur(p.list_price) %></s><% } %>
+        <strong class="price"><%= eur(p.price) %></strong>
+      </span>
+    </div>
+    <% if (p.preorder) { %>
+      <p class="preorder"><span class="tag-preorder">VORBESTELLUNG</span> <%= p.release_label %></p>
+    <% } %>
+    <% if (p.match) { %>
+      <div class="match" title="Passt zu deinen Einkaufspräferenzen: <%= p.match.reasons.join(', ') || 'kaum Übereinstimmung' %>">
+        <span class="small match-label">Passt zu dir</span><div class="bar"><span style="width: <%= p.match.score %>%"></span></div><span class="small"><%= p.match.score %> %</span>
+      </div>
+      <% if (p.match.reasons.length) { %><p class="small muted match-reasons"><%= p.match.reasons.join(' · ') %></p><% } %>
+    <% } %>
   </div>
-  <% if (p.match) { %>
-    <div class="match"><div class="bar"><span style="width: <%= p.match.score %>%"></span></div><span class="small"><%= p.match.score %> % Match</span></div>
-  <% } %>
 </a>

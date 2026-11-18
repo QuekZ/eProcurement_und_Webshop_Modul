@@ -1,5 +1,6 @@
 <table class="table totals">
   <tr><td>Zwischensumme</td><td class="right"><%= eur(totals.subtotal) %></td></tr>
-  <tr><td>Versand</td><td class="right"><%= totals.needsAddress ? eur(totals.shipping) : 'entfällt (digital)' %></td></tr>
-  <tr class="sum"><td>Gesamt</td><td class="right"><%= eur(totals.total) %></td></tr>
+  <% if (totals.discount) { %><tr class="discount-row"><td>Rabatt <%= totals.discountCode %> (−<%= totals.discountPercent %> %)</td><td class="right">−<%= eur(totals.discount) %></td></tr><% } %>
+  <tr><td>Versand</td><td class="right"><%= totals.needsAddress ? eur(totals.shipping) : 'entfällt (Game-Code)' %></td></tr>
+  <tr class="sum"><td>Gesamt <span class="small muted">inkl. MwSt.</span></td><td class="right"><%= eur(totals.total) %></td></tr>
 </table>

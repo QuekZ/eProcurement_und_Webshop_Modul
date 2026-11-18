@@ -3,7 +3,6 @@ const catalog = require('../services/catalog');
 const orders = require('../services/orders');
 const payment = require('../services/payment');
 const { canAccess } = require('../services/access');
-const { requireLogin } = require('../middleware/auth');
 
 // Lädt die Warenkorbpositionen; Produkte ohne Marktzugang werden entfernt.
 async function loadCart(req) {
@@ -17,15 +16,33 @@ async function loadCart(req) {
   return items;
 }
 
-function totals(items) {
+function totals(items, discountRow = null) {
   const lines = items.map((i) => ({ ...i.product, quantity: i.quantity, unit_price: i.unit_price }));
   const subtotal = lines.reduce((s, l) => s + l.unit_price * l.quantity, 0);
   const shipping = orders.shippingCost(lines);
-  return { subtotal, shipping, total: subtotal + shipping, needsAddress: lines.some((l) => orders.needsShipping(l.object_type)) };
+  const discount = orders.discountAmount(subtotal, discountRow);
+  return {
+    subtotal, shipping, discount, discountCode: discountRow ? discountRow.code : null, discountPercent: discountRow ? discountRow.percent : 0,
+    total: subtotal - discount + shipping, needsAddress: lines.some((l) => orders.needsShipping(l.object_type)),
+  };
 }
 
 function paymentMethods(user) {
   return Object.entries(payment.METHODS).filter(([, m]) => canAccess(user, m.minLevel));
+}
+
+// Kasse anzeigen; Gäste (ohne Konto) wählen zuerst zwischen Anmelden und Gastbestellung.
+async function renderCheckout(req, res, extra = {}) {
+  const items = await loadCart(req);
+  if (!items.length) return res.redirect('/warenkorb');
+  const guest = !req.user;
+  if (guest && !('gast' in req.query) && !extra.error) return res.render('checkout-choice', { title: 'Kasse' });
+  const discountRow = await orders.findDiscount(req.session.discountCode);
+  if (!discountRow) delete req.session.discountCode;
+  res.status(extra.error ? 400 : 200).render('checkout', {
+    title: 'Kasse', items, totals: totals(items, discountRow), methods: paymentMethods(req.user),
+    action: guest ? '/warenkorb/kasse?gast=1' : '/warenkorb/kasse', contract: null, guest, form: req.body || {}, ...extra,
+  });
 }
 
 router.get('/', async (req, res) => {
@@ -51,30 +68,59 @@ router.post('/update', (req, res) => {
   res.redirect('/warenkorb');
 });
 
-router.get('/kasse', requireLogin, async (req, res) => {
-  const items = await loadCart(req);
-  if (!items.length) return res.redirect('/warenkorb');
-  res.render('checkout', { title: 'Kasse', items, totals: totals(items), methods: paymentMethods(req.user), action: '/warenkorb/kasse', contract: null });
+// Rabattcode einlösen (leer = entfernen); er wird bis zur Bestellung in der Session gehalten.
+router.post('/rabatt', async (req, res) => {
+  const code = String(req.body.code || '').trim().toUpperCase();
+  const back = req.user ? '/warenkorb/kasse' : '/warenkorb/kasse?gast=1';
+  if (!code) {
+    delete req.session.discountCode;
+    return res.redirect(back);
+  }
+  const row = await orders.findDiscount(code);
+  if (row) {
+    req.session.discountCode = row.code;
+    req.session.flash = { type: 'success', text: `Rabattcode ${row.code} eingelöst: −${row.percent} %.` };
+  } else {
+    req.session.flash = { type: 'error', text: 'Dieser Rabattcode ist ungültig oder abgelaufen.' };
+  }
+  res.redirect(back);
 });
 
-router.post('/kasse', requireLogin, async (req, res) => {
+router.get('/kasse', (req, res) => renderCheckout(req, res));
+
+router.post('/kasse', async (req, res) => {
   const items = await loadCart(req);
   try {
     const order = await orders.createOrder({
       user: req.user,
+      guest: req.user ? null : { name: req.body.name, email: req.body.email },
       items,
       paymentMethod: req.body.payment_method,
       paymentData: req.body,
       address: req.body.address,
+      billingAddress: req.body.billing_address,
+      discountCode: req.session.discountCode,
+      digitalConsent: Boolean(req.body.consent_digital),
     });
     req.session.cart = {};
+    delete req.session.discountCode;
     req.session.flash = { type: 'success', text: `Bestellung ${order.order_no} wurde aufgegeben.` };
-    res.redirect(`/konto/bestellungen/${order.id}`);
+    if (req.user) return res.redirect(`/konto/bestellungen/${order.id}?neu=1`);
+    // Gäste haben kein Konto: Die Bestellung bleibt über die Session abrufbar.
+    req.session.guestOrders = [...(req.session.guestOrders || []), order.id];
+    res.redirect(`/warenkorb/bestellung/${order.id}?neu=1`);
   } catch (err) {
-    res.status(400).render('checkout', {
-      title: 'Kasse', items, totals: totals(items), methods: paymentMethods(req.user), action: '/warenkorb/kasse', contract: null, error: err.message,
-    });
+    await renderCheckout(req, res, { error: err.message });
   }
+});
+
+// Bestellbestätigung für Gäste (nur in derselben Browser-Sitzung).
+router.get('/bestellung/:id', async (req, res, next) => {
+  const id = Number(req.params.id);
+  if (!(req.session.guestOrders || []).includes(id)) return next();
+  const order = await orders.getOrder(id);
+  if (!order) return next();
+  res.render('account/order', { title: `Bestellung ${order.order_no}`, order, contract: null, justOrdered: 'neu' in req.query, canRefund: false, guest: true });
 });
 
 module.exports = router;

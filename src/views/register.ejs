@@ -4,10 +4,10 @@
   <% if (typeof error !== 'undefined') { %><div class="flash error"><%= error %></div><% } %>
   <form method="post" action="/registrieren" class="form">
     <fieldset>
-      <legend>Kontoart &amp; Marktzugang</legend>
-      <label class="radio"><input type="radio" name="account_type" value="private" <%= form.account_type !== 'business' ? 'checked' : '' %>> Privatkunde – <em>offener Markt</em>, sofort aktiv</label>
-      <label class="radio"><input type="radio" name="account_type" value="business" <%= form.account_type === 'business' ? 'checked' : '' %>> Geschäftskunde – <em>beschränkter Markt</em> nach Prüfung von Firma &amp; USt-IdNr.</label>
-      <label>Einladungscode (optional, z. B. für den geschlossenen Konsortialmarkt)
+      <legend>Kontoart</legend>
+      <label class="radio"><input type="radio" name="account_type" value="private" <%= form.account_type !== 'business' ? 'checked' : '' %>> Privatkunde – sofort aktiv</label>
+      <label class="radio"><input type="radio" name="account_type" value="business" <%= form.account_type === 'business' ? 'checked' : '' %>> Geschäftskunde – Großkunden-Angebote nach Prüfung von Firma &amp; USt-IdNr.</label>
+      <label>Einladungscode (optional, für Konsortialpartner)
         <input name="invite_code" value="<%= form.invite_code || '' %>" placeholder="KONSORTIUM-2026"></label>
     </fieldset>
     <label>Name <input name="name" required value="<%= form.name || '' %>"></label>

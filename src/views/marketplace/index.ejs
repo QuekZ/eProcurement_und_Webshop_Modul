@@ -1,0 +1,25 @@
+<%- include('../partials/header') %>
+<%- include('../partials/market-nav') %>
+<div class="row-between market-head">
+  <div>
+    <h1>Marktplatz</h1>
+    <p class="muted">Spiele von Kunden für Kunden – direkt kaufen oder einen Preis vorschlagen.</p>
+  </div>
+  <a class="btn primary" href="/marktplatz/verkaufen">+ Eigenes Spiel verkaufen</a>
+</div>
+<form class="panel filterbar" action="/marktplatz">
+  <input name="q" placeholder="Titel suchen …" value="<%= query.q || '' %>">
+  <select name="category"><option value="">Alle Plattformen</option>
+    <% platforms.forEach((c) => { %><option value="<%= c.id %>" <%= query.category == c.id ? 'selected' : '' %>><%= c.name %></option><% }) %></select>
+  <button class="btn primary">Filtern</button>
+</form>
+<% if (!list.length) { %>
+  <section class="panel center">
+    <p class="muted">Gerade sind keine Spiele auf dem Marktplatz.</p>
+    <a class="btn primary" href="/marktplatz/verkaufen">Biete dein Spiel an</a>
+  </section>
+<% } %>
+<div class="grid cards three-up">
+  <% list.forEach((l) => { %><%- include('card', { l }) %><% }) %>
+</div>
+<%- include('../partials/footer') %>

@@ -1,5 +1,5 @@
-// Matching von Kundenpräferenzen und Produktangeboten (Verhandlungs- & Abschlusslogik).
-const { QUALITY_RANK } = require('./catalog');
+// Matching von Kundenpräferenzen und Produktangeboten („Passt zu dir“):
+// Plattform, Edition und Budget aus „Mein Konto → Einkaufspräferenzen“.
 
 function parsePreferences(user) {
   if (!user || !user.preferences) return null;
@@ -17,37 +17,30 @@ function score(product, prefs) {
   const reasons = [];
 
   if (prefs.category_id) {
-    max += 30;
+    max += 40;
     if (Number(prefs.category_id) === product.category_id) {
-      points += 30;
-      reasons.push('Wunschkategorie');
+      points += 40;
+      reasons.push('Deine Plattform');
     }
   }
   if (prefs.object_type) {
-    max += 20;
+    max += 25;
     if (prefs.object_type === product.object_type) {
-      points += 20;
-      reasons.push('Bevorzugte Güterart');
+      points += 25;
+      reasons.push('Deine Edition');
     }
   }
   if (prefs.max_price) {
-    max += 30;
+    max += 35;
     const budget = Number(prefs.max_price);
     if (product.price <= budget) {
-      points += 30;
+      points += 35;
       reasons.push('Im Budget');
     } else if (product.negotiable && product.min_price && Number(product.min_price) <= budget) {
-      points += 20;
+      points += 25;
       reasons.push('Budget per Verhandlung erreichbar');
     } else {
-      points += Math.max(0, 30 * (1 - (product.price - budget) / budget));
-    }
-  }
-  if (prefs.min_quality) {
-    max += 20;
-    if (QUALITY_RANK[product.quality] >= QUALITY_RANK[prefs.min_quality]) {
-      points += 20;
-      reasons.push(`Qualität ≥ ${prefs.min_quality}`);
+      points += Math.max(0, 35 * (1 - (product.price - budget) / budget));
     }
   }
   return { score: max ? Math.round((points / max) * 100) : 0, reasons };

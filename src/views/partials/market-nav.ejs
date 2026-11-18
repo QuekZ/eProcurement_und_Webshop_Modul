@@ -1,0 +1,9 @@
+<nav class="subnav" aria-label="Verhandlungen">
+  <a href="/marktplatz" class="<%= path === '/marktplatz' || path === '/marktplatz/' ? 'active' : '' %>">Marktplatz</a>
+  <a href="/marktplatz/verkaufen" class="<%= path === '/marktplatz/verkaufen' ? 'active' : '' %>">Spiel verkaufen</a>
+  <% if (user) { %>
+    <a href="/marktplatz/meine" class="<%= path === '/marktplatz/meine' ? 'active' : '' %>">Meine Angebote &amp; Gebote</a>
+    <a href="/verhandlungen" class="<%= path.startsWith('/verhandlungen') ? 'active' : '' %>">Preisverhandlungen &amp; Verträge</a>
+  <% } %>
+  <% if (user && user.role === 'admin') { %><a href="/admin/ankauf">Ankauf (Admin)</a><% } %>
+</nav>

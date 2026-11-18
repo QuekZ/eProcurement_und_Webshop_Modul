@@ -99,9 +99,9 @@ router.post('/vertrag/:id/abrufen', async (req, res, next) => {
   try {
     const order = await orders.createOrder({
       user: req.user, items: data.items, paymentMethod: req.body.payment_method, paymentData: req.body,
-      address: req.body.address, contractId: data.contract.id,
+      address: req.body.address, billingAddress: req.body.billing_address, digitalConsent: Boolean(req.body.consent_digital), contractId: data.contract.id,
     });
-    res.redirect(`/konto/bestellungen/${order.id}`);
+    res.redirect(`/konto/bestellungen/${order.id}?neu=1`);
   } catch (err) {
     res.status(400).render('checkout', { title: 'Vertrag abrufen', items: data.items, totals: totals(data.items), methods: paymentMethods(req.user),
       action: `/verhandlungen/vertrag/${data.contract.id}/abrufen`, contract: data.contract, error: err.message });

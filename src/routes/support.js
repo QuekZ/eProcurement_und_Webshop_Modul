@@ -4,9 +4,9 @@ const { db } = require('../db/db');
 const { requireLogin } = require('../middleware/auth');
 
 const FAQ = [
-  ['Wann erhalte ich meinen Lizenzschlüssel?', 'Digitale und semi-digitale Güter erhalten sofort nach Zahlungseingang einen Lizenzschlüssel unter „Mein Konto → Bestellungen“.'],
+  ['Wann erhalte ich meinen Spiel-Code?', 'Beim Game-Code ohne physische Box steht der Code sofort nach dem Kauf unter „Mein Konto → Bestellungen“. Bei der Box mit Game-Code liegt die Code-Karte im Paket.'],
+  ['Kann ich ein Spiel zurückgeben?', 'Nur die Box mit CD. Game-Codes und Boxen mit Game-Code sind von der Rückerstattung ausgeschlossen.'],
   ['Wie kann ich den Lieferstatus verfolgen?', 'Sobald Ihre Ware versandt wurde, sehen Sie Versanddienstleister und Sendungsnummer in der Bestellübersicht.'],
-  ['Was bedeuten offener, beschränkter und geschlossener Markt?', 'Der offene Markt ist für alle sichtbar. Der beschränkte Markt steht geprüften Geschäftskunden offen, der geschlossene Markt nur eingeladenen Konsortialpartnern.'],
   ['Kann ich Preise verhandeln?', 'Bei Produkten mit dem Hinweis „verhandelbar“ können Sie ein Angebot abgeben. Bei Einigung entsteht ein Vertrag, den Sie direkt abrufen können.'],
   ['Wie binde ich mein ERP-System an?', 'Über die REST-API mit API-Key (Mein Konto) können Sie Kataloge als XML abrufen und Bestellungen als EDIFACT ORDERS übermitteln.'],
 ];

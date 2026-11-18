@@ -1,0 +1,10 @@
+<% const checkoutSteps = ['Warenkorb', 'Lieferung & Zahlung', 'Bestätigung & Code']; %>
+<nav class="steps" aria-label="Bestellschritte">
+  <ol>
+    <% checkoutSteps.forEach((label, i) => { %>
+      <li class="<%= i + 1 < step ? 'done' : (i + 1 === step ? 'current' : '') %>" <%- i + 1 === step ? 'aria-current="step"' : '' %>>
+        <span class="num"><%= i + 1 %></span> <%= label %>
+      </li>
+    <% }) %>
+  </ol>
+</nav>

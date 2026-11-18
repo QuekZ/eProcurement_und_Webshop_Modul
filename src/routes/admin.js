@@ -6,6 +6,7 @@ const orders = require('../services/orders');
 const negotiation = require('../services/negotiation');
 const edifact = require('../services/edifact');
 const xmlCatalog = require('../services/xmlCatalog');
+const market = require('../services/marketplace');
 const { effectiveLevel } = require('../services/access');
 const { requireRole } = require('../middleware/auth');
 
@@ -167,14 +168,14 @@ router.post('/einladungen', admin, async (req, res) => {
 
 router.get('/bestellungen', admin, async (req, res) => {
   const list = await db('orders as o').leftJoin('users as u', 'u.id', 'o.user_id')
-    .select('o.*', 'u.name as customer', 'u.company').orderBy('o.created_at', 'desc');
+    .select('o.*', db.raw('coalesce(u.name, o.customer_name) as customer'), 'u.company').orderBy('o.created_at', 'desc');
   res.render('admin/orders', { title: 'Bestellungen', list });
 });
 
 router.get('/bestellungen/:id', admin, async (req, res, next) => {
   const order = await orders.getOrder(req.params.id);
   if (!order) return next();
-  const customer = await db('users').where({ id: order.user_id }).first();
+  const customer = await orders.customerOf(order);
   const messages = await db('edi_messages').where({ reference: order.order_no }).orderBy('id');
   res.render('admin/order', { title: `Bestellung ${order.order_no}`, order, customer, messages });
 });
@@ -188,12 +189,70 @@ router.post('/bestellungen/:id', admin, async (req, res) => {
     cancel: () => db('orders').where({ id }).update({ status: 'storniert' }),
     orders_edi: async () => {
       const order = await orders.getOrder(id);
-      const customer = await db('users').where({ id: order.user_id }).first();
+      const customer = await orders.customerOf(order);
       await edifact.log('out', 'EDIFACT', 'ORDERS', order.order_no, edifact.buildOrders(order, order.items, customer));
     },
   };
   if (actions[req.body.action]) await actions[req.body.action]();
   res.redirect(`/admin/bestellungen/${id}`);
+});
+
+/* ---------- Ankauf & Marktplatz ---------- */
+
+router.get('/ankauf', admin, async (req, res) => {
+  const status = market.STATUS_LABELS[req.query.status] ? req.query.status : null;
+  const q = market.baseList().orderBy('l.updated_at', 'desc');
+  if (status) q.where('l.status', status);
+  else q.whereIn('l.status', market.OPEN_FOR_SHOP);
+  const counts = Object.fromEntries((await db('listings').select('status').count({ n: '*' }).groupBy('status')).map((r) => [r.status, Number(r.n)]));
+  res.render('admin/listings', { title: 'Ankauf & Marktplatz', list: await market.withCovers(await q), status, counts });
+});
+
+router.post('/ankauf/:id', admin, async (req, res) => {
+  const id = Number(req.params.id);
+  const actions = {
+    buy: () => market.shopBuy(id),
+    counter: () => market.shopCounter(id, req.body.price, req.body.message),
+    release: () => market.shopRelease(id, req.body.message),
+    reject: () => market.shopReject(id, req.body.message),
+  };
+  const done = { buy: 'Spiel angekauft.', counter: 'Gegenangebot gesendet.', release: 'Für den Marktplatz freigegeben.', reject: 'Angebot abgelehnt.' };
+  try {
+    if (!actions[req.body.action]) throw new Error('Unbekannte Aktion.');
+    await actions[req.body.action]();
+    req.session.flash = { type: 'success', text: done[req.body.action] };
+  } catch (err) {
+    req.session.flash = { type: 'error', text: err.message };
+  }
+  res.redirect(`/marktplatz/${id}`);
+});
+
+/* ---------- Rabattcodes ---------- */
+
+router.get('/rabattcodes', admin, async (req, res) => {
+  res.render('admin/discounts', { title: 'Rabattcodes', list: await db('discount_codes').orderBy('created_at', 'desc') });
+});
+
+router.post('/rabattcodes', admin, async (req, res) => {
+  const code = String(req.body.code || '').trim().toUpperCase();
+  const percent = parseInt(req.body.percent, 10);
+  const maxUses = req.body.max_uses ? parseInt(req.body.max_uses, 10) : null;
+  if (!/^[A-Z0-9-]{3,30}$/.test(code) || !(percent >= 1 && percent <= 90) || (maxUses !== null && !(maxUses >= 1))) {
+    req.session.flash = { type: 'error', text: 'Code: 3–30 Zeichen (A–Z, 0–9, -), Rabatt 1–90 %, Limit leer oder ≥ 1.' };
+  } else if (await db('discount_codes').where({ code }).first()) {
+    req.session.flash = { type: 'error', text: `Der Code ${code} existiert bereits.` };
+  } else {
+    await db('discount_codes').insert({ code, percent, max_uses: maxUses });
+    req.session.flash = { type: 'success', text: `Rabattcode ${code} (−${percent} %) angelegt.` };
+  }
+  res.redirect('/admin/rabattcodes');
+});
+
+router.post('/rabattcodes/:code', admin, async (req, res) => {
+  const row = db('discount_codes').where({ code: req.params.code });
+  if (req.body.action === 'toggle') await row.update({ active: db.raw('NOT active') });
+  if (req.body.action === 'delete') await row.del();
+  res.redirect('/admin/rabattcodes');
 });
 
 /* ---------- Verhandlungen ---------- */
@@ -252,7 +311,7 @@ router.get('/schnittstellen', async (req, res) => {
     title: 'Schnittstellen',
     messages: await db('edi_messages').orderBy('id', 'desc').limit(50),
     customers: await db('users').where('role', 'customer').orderBy('name'),
-    sampleOrders: "UNA:+.? '\nUNB+UNOC:3+MUELLER-ERP+WEBSHOP-EPROC+261029:1200+0001'\nUNH+1+ORDERS:D:96A:UN'\nBGM+220+PO-4711+9'\nDTM+137:20261029:102'\nNAD+BY+++Müller GmbH'\nLIN+1++HW-1002:SA'\nQTY+21:10'\nLIN+2++SW-3001:SA'\nQTY+21:5'\nUNS+S'\nUNT+10+1'\nUNZ+1+0001'",
+    sampleOrders: "UNA:+.? '\nUNB+UNOC:3+MUELLER-ERP+WEBSHOP-EPROC+261029:1200+0001'\nUNH+1+ORDERS:D:96A:UN'\nBGM+220+PO-4711+9'\nDTM+137:20261029:102'\nNAD+BY+++Müller GmbH'\nLIN+1++MHW-PC-CD:SA'\nQTY+21:10'\nLIN+2++WOW-PC-D:SA'\nQTY+21:5'\nUNS+S'\nUNT+10+1'\nUNZ+1+0001'",
     result: req.session.importResult,
   });
   delete req.session.importResult;

@@ -34,7 +34,22 @@ router.get('/bestellungen/:id', async (req, res, next) => {
   const order = await orders.getOrder(req.params.id);
   if (!order || order.user_id !== req.user.id) return next();
   const contract = order.contract_id ? await db('contracts').where({ id: order.contract_id }).first() : null;
-  res.render('account/order', { title: `Bestellung ${order.order_no}`, order, contract });
+  res.render('account/order', {
+    title: `Bestellung ${order.order_no}`, order, contract, justOrdered: 'neu' in req.query,
+    canRefund: order.status !== 'storniert' && order.items.every((i) => orders.refundable(i.object_type)),
+  });
+});
+
+router.post('/bestellungen/:id/erstatten', async (req, res, next) => {
+  const order = await orders.getOrder(req.params.id);
+  if (!order || order.user_id !== req.user.id) return next();
+  try {
+    await orders.refund(order.id);
+    req.session.flash = { type: 'success', text: 'Rückerstattung veranlasst (Demo – es fließt kein Geld).' };
+  } catch (err) {
+    req.session.flash = { type: 'error', text: err.message };
+  }
+  res.redirect(`/konto/bestellungen/${order.id}`);
 });
 
 router.get('/praeferenzen', async (req, res) => {
@@ -46,9 +61,9 @@ router.get('/praeferenzen', async (req, res) => {
 });
 
 router.post('/praeferenzen', async (req, res) => {
-  const { category_id, object_type, max_price, min_quality } = req.body;
+  const { category_id, object_type, max_price } = req.body;
   await db('users').where({ id: req.user.id }).update({
-    preferences: JSON.stringify({ category_id: category_id || null, object_type: object_type || null, max_price: max_price || null, min_quality: min_quality || null }),
+    preferences: JSON.stringify({ category_id: category_id || null, object_type: object_type || null, max_price: max_price || null }),
   });
   req.session.flash = { type: 'success', text: 'Präferenzen gespeichert – Ihre Empfehlungen wurden aktualisiert.' };
   res.redirect('/');

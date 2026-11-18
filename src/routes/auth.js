@@ -12,7 +12,7 @@ router.post('/login', async (req, res) => {
   req.session.regenerate(() => {
     req.session.userId = user.id;
     const target = req.body.next && req.body.next.startsWith('/') && !req.body.next.startsWith('//') ? req.body.next : '/';
-    res.redirect(user.role === 'customer' ? target : '/admin');
+    res.redirect(['admin', 'datapfleger'].includes(user.role) ? '/admin' : target);
   });
 });
 

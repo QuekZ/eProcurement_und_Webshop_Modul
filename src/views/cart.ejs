@@ -1,4 +1,5 @@
 <%- include('partials/header') %>
+<%- include('partials/checkout-steps', { step: 1 }) %>
 <h1>Warenkorb</h1>
 <% if (!items.length) { %>
   <p class="muted">Ihr Warenkorb ist leer. <a href="/produkte">Weiter einkaufen</a></p>
@@ -9,7 +10,7 @@
       <tr><th>Produkt</th><th>Art</th><th>Preis</th><th>Menge</th><th class="right">Summe</th></tr>
       <% items.forEach((i) => { %>
       <tr>
-        <td><a href="/produkte/<%= i.product.id %>"><%= i.product.name %></a></td>
+        <td><a href="/produkte/<%= i.product.id %>"><%= i.product.name %></a> <span class="muted small"><%= i.product.category_name %></span></td>
         <td><span class="tag type-<%= i.product.object_type %>"><%= OBJECT_TYPES[i.product.object_type] %></span></td>
         <td><%= eur(i.unit_price) %></td>
         <td>
@@ -23,7 +24,7 @@
       </tr>
       <% }) %>
     </table>
-    <p class="small muted">Menge 0 entfernt die Position. Versandkostenfrei für physische Güter ab <%= eur(freeFrom) %>.</p>
+    <p class="small muted">Menge 0 entfernt die Position. Versand 5 € pauschal, versandkostenfrei für Boxen ab <%= eur(freeFrom) %>.</p>
   </section>
   <aside class="panel">
     <%- include('partials/totals', { totals }) %>

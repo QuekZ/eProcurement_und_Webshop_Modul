@@ -1,45 +1,85 @@
 <%- include('partials/header') %>
-<section class="hero">
-  <div>
-    <h1>Elektronische Beschaffung für digitale, semi-digitale und physische Güter</h1>
-    <p>Produkte vergleichen, Preise verhandeln, Verträge abschließen und Lieferungen verfolgen – inklusive XML- und EDIFACT-Schnittstellen für Ihr ERP-System.</p>
-    <div class="actions">
-      <a class="btn primary" href="/produkte">Katalog durchsuchen</a>
-      <a class="btn" href="/partner">Marktpartner finden</a>
+<% if (spotlight) {
+     const label = spotlight.release_label;
+     const when = label === 'Morgen' ? 'Erscheint morgen' : (label.startsWith('In ') ? 'Erscheint in ' + label.slice(3) : 'Erscheint am ' + label);
+     const key = spotlight.sku.split('-')[0];
+     const platforms = [...new Set(preorders.filter((p) => p.sku.startsWith(key + '-')).map((p) => p.category_name))]; %>
+<section class="spotlight fullbleed" style="--spot-bg: url('<%= spotlight.cover %>')">
+  <div class="spotlight-inner">
+    <div class="spotlight-text">
+      <p class="spotlight-kicker"><%= spotlight.name %> · <%= platforms.join(' & ') %></p>
+      <h1 class="spotlight-title">Bald verfügbar</h1>
+      <p class="spotlight-date"><%= when %></p>
+      <a class="spotlight-btn" href="/produkte/<%= spotlight.id %>">Jetzt vorbestellen<% if (spotlight.discount_pct) { %> · −<%= spotlight.discount_pct %>%<% } %></a>
     </div>
+    <a class="spotlight-pack" href="/produkte/<%= spotlight.id %>" aria-label="<%= spotlight.name %> ansehen">
+      <img src="<%= spotlight.cover %>" alt="Cover von <%= spotlight.name %>">
+    </a>
   </div>
+</section>
+<% } %>
+
+<div class="disclaimer" role="note">
+  <strong>Achtung: Das ist kein echter Shop.</strong>
+  Dies ist ein Lehrprojekt. Man kann hier nichts bezahlen und erhält auch nichts – alle Bestellungen, Codes und Zahlungen sind nur simuliert.
+</div>
+
+<section class="admin-segments">
+  <% if (user && user.role === 'admin') { %>
   <div class="segments">
     <% ['open', 'restricted', 'closed'].forEach((l) => { const ok = visible.includes(l); %>
       <div class="segment level-<%= l %> <%= ok ? '' : 'locked' %>">
         <strong><%= LEVEL_LABELS[l] %>er Markt</strong>
         <span><%= segments[l] || 0 %> Produkte</span>
-        <small><%= ok ? 'freigeschaltet' : (l === 'restricted' ? 'für geprüfte Geschäftskunden' : 'nur auf Einladung') %></small>
       </div>
     <% }) %>
   </div>
+  <% } %>
 </section>
 
-<% if (user) { %>
-<section>
-  <div class="row-between"><h2>Für Sie empfohlen</h2><a href="/konto/praeferenzen">Präferenzen anpassen</a></div>
-  <% if (!hasPrefs) { %>
-    <p class="muted">Hinterlegen Sie <a href="/konto/praeferenzen">Einkaufspräferenzen</a>, damit wir passende Angebote für Sie matchen.</p>
-  <% } else if (!recommendations.length) { %>
-    <p class="muted">Aktuell passen keine Angebote zu Ihren Präferenzen.</p>
-  <% } else { %>
-    <div class="grid cards"><% recommendations.forEach((p) => { %><%- include('partials/product-card', { p }) %><% }) %></div>
-  <% } %>
+<section class="home-section">
+  <h2 class="section-title"><a href="/produkte?deals=1">Spiele im Trend <span aria-hidden="true">›</span></a></h2>
+  <div class="grid cards big"><% trending.forEach((p) => { %><%- include('partials/product-card', { p }) %><% }) %></div>
+</section>
+
+<section class="trustbar fullbleed" aria-label="Vorteile">
+  <div class="trust-inner">
+    <div class="trust-item">
+      <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19.6 10 4 4 0 0 1 18 18M12 11v9m-3-3 3 3 3-3"/></svg>
+      <div><strong>Sofortige Lieferung</strong><span>Game-Code direkt nach der Zahlung</span></div>
+    </div>
+    <div class="trust-item">
+      <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3Zm-3.5 9 2.5 2.5 4.5-5"/></svg>
+      <div><strong>Zuverlässig &amp; sicher</strong><span>PC, Xbox und PlayStation 5</span></div>
+    </div>
+    <div class="trust-item">
+      <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 5h16v11H9l-5 4V5Zm4 5h.01M12 10h.01M16 10h.01"/></svg>
+      <div><strong>Support</strong><span><a href="/support">FAQ und Tickets</a></span></div>
+    </div>
+    <div class="trust-item">
+      <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M3 7h18v10H3V7Zm0 4h18"/></svg>
+      <div><strong>Rabattcodes</strong><span>an der Kasse einlösen</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="home-section">
+  <h2 class="section-title"><a href="/produkte">Vorbestellungen <span aria-hidden="true">›</span></a></h2>
+  <% if (!preorders.length) { %><p class="muted">Aktuell keine Vorbestellungen.</p><% } %>
+  <div class="grid cards big"><% preorders.forEach((p) => { %><%- include('partials/product-card', { p }) %><% }) %></div>
+</section>
+
+<% if (user && hasPrefs && recommendations.length) { %>
+<section class="home-section">
+  <div class="row-between"><h2 class="section-title">Für dich empfohlen</h2><a href="/konto/praeferenzen">Präferenzen anpassen</a></div>
+  <p class="muted small">Ausgewählt nach deiner Wunsch-Plattform, Edition und deinem Budget.</p>
+  <div class="grid cards three-up"><% recommendations.forEach((p) => { %><%- include('partials/product-card', { p }) %><% }) %></div>
 </section>
 <% } %>
 
-<section>
-  <h2>Sortiment</h2>
-  <div class="grid cards"><% featured.forEach((p) => { %><%- include('partials/product-card', { p }) %><% }) %></div>
-</section>
-
 <section class="grid three features">
-  <div class="panel"><h3>Digital</h3><p>Lizenzen &amp; Downloads – Schlüssel sofort nach Zahlung, keine Versandkosten.</p></div>
-  <div class="panel"><h3>Semi-digital</h3><p>Physischer Träger plus digitaler Zugang – Versand und Lizenzschlüssel.</p></div>
-  <div class="panel"><h3>Physisch</h3><p>Lagerware mit Bestandsführung, Versand und EDIFACT-Lieferavis (DESADV).</p></div>
+  <div class="panel"><h3>Game-Code ohne physische Box</h3><p>Der Code erscheint sofort nach der Zahlung, kein Versand. <strong>Keine Rückerstattung.</strong></p></div>
+  <div class="panel"><h3>Box mit Game-Code</h3><p>Die Box mit Code-Karte wird geliefert, eine CD ist nicht dabei. <strong>Keine Rückerstattung.</strong></p></div>
+  <div class="panel"><h3>Box mit CD</h3><p>Box mit Datenträger, wird per Post geliefert. <strong>Rückerstattung möglich.</strong></p></div>
 </section>
 <%- include('partials/footer') %>

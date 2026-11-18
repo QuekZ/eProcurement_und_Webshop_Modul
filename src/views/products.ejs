@@ -1,18 +1,19 @@
 <%- include('partials/header') %>
-<div class="layout-sidebar">
+<div class="layout-sidebar fullbleed">
   <aside class="panel filters">
     <form action="/produkte">
+      <% if (query.deals) { %><input type="hidden" name="deals" value="1"><% } %>
       <h3>Filter</h3>
       <label>Suchbegriff <input name="q" value="<%= query.q || '' %>"></label>
-      <label>Kategorie
+      <label>Plattform
         <select name="category"><option value="">Alle</option>
           <% categories.forEach((c) => { %><option value="<%= c.id %>" <%= query.category == c.id ? 'selected' : '' %>><%= c.name %></option><% }) %>
         </select></label>
-      <label>Güterart
+      <label>Edition
         <select name="type"><option value="">Alle</option>
           <% Object.entries(OBJECT_TYPES).forEach(([k, v]) => { %><option value="<%= k %>" <%= query.type === k ? 'selected' : '' %>><%= v %></option><% }) %>
         </select></label>
-      <label>Lieferant
+      <label>Publisher
         <select name="supplier"><option value="">Alle</option>
           <% suppliers.forEach((s) => { %><option value="<%= s.id %>" <%= query.supplier == s.id ? 'selected' : '' %>><%= s.name %></option><% }) %>
         </select></label>
@@ -35,10 +36,20 @@
       <a class="small" href="/produkte">Zurücksetzen</a>
     </form>
   </aside>
-  <section>
-    <h1>Produkte <span class="muted small">(<%= products.length %> Treffer)</span></h1>
+  <section class="list-main">
+    <h1><%= query.deals ? "% " : "" %><%= title %> <span class="muted small">(<%= products.length %> Treffer)</span></h1>
     <% if (!products.length) { %><p class="muted">Keine Produkte gefunden.</p><% } %>
-    <div class="grid cards"><% products.forEach((p) => { %><%- include('partials/product-card', { p }) %><% }) %></div>
+    <% if (query.category) { %>
+      <div class="grid cards three-up"><% products.forEach((p) => { %><%- include('partials/product-card', { p }) %><% }) %></div>
+    <% } else { %>
+      <%# Ohne Plattform-Filter: getrennte Bereiche für PC, Xbox und PlayStation 5 %>
+      <% categories.slice().sort((a, b) => a.id - b.id).forEach((c) => { const group = products.filter((p) => p.category_id === c.id); if (!group.length) return; %>
+        <section class="platform-group">
+          <h2 class="section-title"><a href="/produkte?category=<%= c.id %><%= query.deals ? '&deals=1' : '' %>"><%= c.name %> <span aria-hidden="true">›</span></a> <span class="muted small"><%= group.length %> Treffer</span></h2>
+          <div class="grid cards three-up"><% group.forEach((p) => { %><%- include('partials/product-card', { p }) %><% }) %></div>
+        </section>
+      <% }) %>
+    <% } %>
   </section>
 </div>
 <%- include('partials/footer') %>

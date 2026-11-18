@@ -1,0 +1,158 @@
+<%- include('../partials/header') %>
+<%- include('../partials/market-nav') %>
+<% const openForShop = ['angeboten', 'gegenangebot'].includes(listing.status);
+   const isBuyer = user && listing.buyer_id === user.id; %>
+<p class="small crumbs"><a href="/marktplatz">Marktplatz</a> / <%= listing.title %></p>
+
+<section class="pd-hero">
+  <div class="pd-media">
+    <% if (listing.images.length) { %>
+      <img class="detail-cover listing-main" src="<%= listing.images[0] %>" alt="Foto von <%= listing.title %>">
+      <% if (listing.images.length > 1) { %>
+        <div class="gallery listing-thumbs">
+          <% listing.images.forEach((src, i) => { %><a href="<%= src %>" target="_blank" rel="noopener"><img src="<%= src %>" alt="Foto <%= i + 1 %>" loading="lazy"></a><% }) %>
+        </div>
+      <% } %>
+    <% } else { %>
+      <div class="cover pd-fallback"><span class="cover-title"><%= listing.title %></span></div>
+      <p class="small muted">Keine Fotos hochgeladen.</p>
+    <% } %>
+  </div>
+
+  <div class="pd-buy panel">
+    <div class="tags">
+      <span class="tag"><%= listing.platform %></span>
+      <span class="tag type-<%= listing.object_type %>"><%= OBJECT_TYPES[listing.object_type] %></span>
+      <span class="tag"><%= CONDITIONS[listing.condition] %></span>
+      <span class="status s-<%= listing.status %>"><%= LISTING_STATUS[listing.status] %></span>
+    </div>
+    <h1><%= listing.title %></h1>
+    <p class="muted small">Angeboten von <%= listing.seller_name.split(' ')[0] %> · seit <%= date(listing.created_at) %></p>
+
+    <div class="pd-price">
+      <span class="small muted"><%= listing.final_price ? 'Verkaufspreis' : 'Wunschpreis' %></span>
+      <span class="price big"><%= eur(listing.final_price || listing.asking_price) %></span>
+    </div>
+
+    <% if (listing.status === 'marktplatz' && !isSeller) { %>
+      <% if (!user) { %>
+        <p class="muted">Zum Kaufen oder Bieten bitte anmelden.</p>
+        <a class="btn primary block" href="/login?next=<%= encodeURIComponent('/marktplatz/' + listing.id) %>">Anmelden</a>
+      <% } else { %>
+        <form method="post" action="/marktplatz/<%= listing.id %>/aktion">
+          <button class="btn primary pd-cart-btn" name="action" value="buy" style="width:100%">Sofort kaufen für <%= eur(listing.asking_price) %></button>
+        </form>
+        <form method="post" action="/marktplatz/<%= listing.id %>/aktion" class="form bid-form">
+          <input type="hidden" name="action" value="bid">
+          <h3>Preis vorschlagen</h3>
+          <div class="row-between">
+            <input type="number" name="amount" required min="1" step="0.01" max="<%= (Number(listing.asking_price) - 0.01).toFixed(2) %>" placeholder="Dein Preis in €">
+            <button class="btn">Vorschlagen</button>
+          </div>
+          <label>Nachricht an den Verkäufer (optional) <input name="message" maxlength="500"></label>
+          <p class="small muted">Der Verkäufer kann deinen Vorschlag annehmen. Ein neuer Vorschlag ersetzt deinen alten.</p>
+        </form>
+      <% } %>
+    <% } else if (listing.status === 'verkauft') { %>
+      <p class="flash success"><%= isBuyer ? 'Du hast dieses Spiel gekauft. (Demo – es fließt kein Geld.)' : (isSeller ? 'Verkauft an ' + listing.buyer_name.split(' ')[0] + '.' : 'Dieses Spiel ist bereits verkauft.') %></p>
+    <% } else if (listing.status === 'angekauft') { %>
+      <p class="flash success">Vom Shop angekauft für <%= eur(listing.final_price) %>.</p>
+    <% } %>
+
+    <% if (isSeller && (openForShop || listing.status === 'marktplatz')) { %>
+      <form method="post" action="/marktplatz/<%= listing.id %>/aktion" onsubmit="return confirm('Angebot wirklich zurückziehen?')">
+        <button class="btn danger block" name="action" value="withdraw">Angebot zurückziehen</button>
+      </form>
+    <% } %>
+  </div>
+</section>
+
+<section class="pd-grid">
+  <div>
+    <h2 class="section-title">Beschreibung</h2>
+    <p class="pd-about"><%= listing.description || 'Keine Beschreibung angegeben.' %></p>
+  </div>
+  <aside>
+    <table class="pd-facts">
+      <tr><th>Plattform</th><td><%= listing.platform %></td></tr>
+      <tr><th>Edition</th><td><%= OBJECT_TYPES[listing.object_type] %></td></tr>
+      <tr><th>Zustand</th><td><%= CONDITIONS[listing.condition] %></td></tr>
+      <tr><th>Status</th><td><%= LISTING_STATUS[listing.status] %></td></tr>
+      <tr><th>Angebot Nr.</th><td>M-<%= listing.id %></td></tr>
+    </table>
+  </aside>
+</section>
+
+<% if (isSeller || isAdmin) { %>
+<section class="pd-section">
+  <h2 class="section-title">Verhandlung mit dem Shop</h2>
+  <div class="pd-grid">
+    <div class="thread">
+      <% messages.forEach((m) => { %>
+        <div class="msg <%= m.author === 'shop' ? 'anbieter' : 'kunde' %>">
+          <span class="meta"><%= m.author === 'shop' ? 'G4Y-Shop' : 'Verkäufer' %> · <%= datetime(m.created_at) %></span>
+          <% if (m.price) { %><p><strong><%= eur(m.price) %></strong></p><% } %>
+          <% if (m.message) { %><p><%= m.message %></p><% } %>
+        </div>
+      <% }) %>
+    </div>
+    <aside>
+      <% if (isSeller && listing.status === 'gegenangebot') { %>
+        <div class="panel">
+          <h3>Gegenangebot: <%= eur(listing.shop_offer) %></h3>
+          <form method="post" action="/marktplatz/<%= listing.id %>/aktion"><button class="btn primary block" name="action" value="accept_offer">Annehmen und an den Shop verkaufen</button></form>
+        </div>
+      <% } %>
+      <% if (isSeller && openForShop) { %>
+        <form method="post" action="/marktplatz/<%= listing.id %>/aktion" class="panel form">
+          <input type="hidden" name="action" value="reply">
+          <h3>Antworten</h3>
+          <label>Neuer Wunschpreis (optional) <input type="number" name="price" min="1" max="10000" step="0.01"></label>
+          <label>Nachricht <textarea name="message" rows="3" maxlength="1000"></textarea></label>
+          <button class="btn block">Senden</button>
+        </form>
+      <% } %>
+      <% if (isAdmin && openForShop) { %>
+        <div class="panel admin-box">
+          <h3>Shop-Entscheidung (Admin)</h3>
+          <form method="post" action="/admin/ankauf/<%= listing.id %>"><button class="btn primary block" name="action" value="buy">Zum Wunschpreis ankaufen (<%= eur(listing.asking_price) %>)</button></form>
+          <form method="post" action="/admin/ankauf/<%= listing.id %>" class="form">
+            <input type="hidden" name="action" value="counter">
+            <div class="row-between"><input type="number" name="price" min="1" max="10000" step="0.01" required placeholder="Gegenangebot €"><button class="btn">Gegenangebot</button></div>
+            <label>Nachricht (optional) <input name="message" maxlength="1000"></label>
+          </form>
+          <form method="post" action="/admin/ankauf/<%= listing.id %>"><button class="btn block" name="action" value="release">Nicht ankaufen – für den Marktplatz freigeben</button></form>
+          <form method="post" action="/admin/ankauf/<%= listing.id %>"><button class="btn danger block" name="action" value="reject">Ablehnen</button></form>
+        </div>
+      <% } %>
+    </aside>
+  </div>
+</section>
+<% } %>
+
+<% if (bids.length || (isSeller && listing.status === 'marktplatz')) { %>
+<section class="pd-section">
+  <h2 class="section-title"><%= isSeller || isAdmin ? 'Preisvorschläge' : 'Deine Preisvorschläge' %> <% if (openBidCount && (isSeller || isAdmin)) { %><span class="count"><%= openBidCount %> offen</span><% } %></h2>
+  <% if (!bids.length) { %><p class="muted">Noch keine Preisvorschläge.</p><% } else { %>
+  <table class="table panel">
+    <tr><th>Von</th><th>Betrag</th><th>Nachricht</th><th>Datum</th><th>Status</th><th></th></tr>
+    <% bids.forEach((b) => { %>
+      <tr>
+        <td><%= b.bidder.split(' ')[0] %></td><td><strong><%= eur(b.amount) %></strong></td><td class="small"><%= b.message || '–' %></td>
+        <td class="small"><%= datetime(b.created_at) %></td><td><span class="status s-<%= b.status %>"><%= b.status %></span></td>
+        <td class="right">
+          <% if (isSeller && b.status === 'offen' && listing.status === 'marktplatz') { %>
+            <form method="post" action="/marktplatz/<%= listing.id %>/aktion" class="inline">
+              <input type="hidden" name="bid_id" value="<%= b.id %>">
+              <button class="btn small primary" name="action" value="accept_bid">Annehmen</button>
+              <button class="btn small" name="action" value="reject_bid">Ablehnen</button>
+            </form>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %>
+  </table>
+  <% } %>
+</section>
+<% } %>
+<%- include('../partials/footer') %>

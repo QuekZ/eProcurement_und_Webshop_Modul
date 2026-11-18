@@ -1,0 +1,17 @@
+<%- include('partials/header') %>
+<%- include('partials/checkout-steps', { step: 2 }) %>
+<h1>Wie möchtest du bestellen?</h1>
+<div class="grid grid2 choice">
+  <section class="panel">
+    <h2>Anmelden</h2>
+    <p class="muted">Bestellungen und Game-Codes findest du später jederzeit in deinem Konto.</p>
+    <a class="btn primary block" href="/login?next=%2Fwarenkorb%2Fkasse">Anmelden</a>
+    <p class="small muted">Noch kein Konto? <a href="/registrieren">Registrieren</a></p>
+  </section>
+  <section class="panel">
+    <h2>Als Gast bestellen</h2>
+    <p class="muted">Ohne Konto: Du gibst nur deine E-Mail und die Liefer- bzw. Rechnungsadresse an. Den Game-Code bekommst du per E-Mail und direkt nach der Zahlung angezeigt.</p>
+    <a class="btn block" href="/warenkorb/kasse?gast=1">Weiter als Gast</a>
+  </section>
+</div>
+<%- include('partials/footer') %>
