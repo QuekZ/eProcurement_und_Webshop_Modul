@@ -506,3 +506,21 @@ test('„Passt zu dir“: nicht in Spielelisten, aber auf Startseite und Produkt
   assert.match((await c.get(`/produkte/${p.id}`)).text, /Passt zu dir[\s\S]*Deine Plattform · Deine Edition · Im Budget/);
   assert.doesNotMatch((await c.get('/konto/praeferenzen')).text, /Mindestqualität|Güterart/);
 });
+
+test('Warenkorb: Entfernen-Button, Versandhinweis nur bei Boxen', async () => {
+  const c = client();
+  const code = await db('products').where({ sku: 'ELR-PC-D' }).first();
+  const box = await db('products').where({ sku: 'ELR-PC-CD' }).first(); // 49,99 €
+  await c.post('/warenkorb/add', { product_id: code.id, quantity: 1 });
+  let page = (await c.get('/warenkorb')).text;
+  assert.doesNotMatch(page, /Menge 0|Versand 5 € pauschal|bis zum kostenlosen Versand|Versandkostenfrei/);
+  assert.match(page, /Entfernen/);
+  await c.post('/warenkorb/add', { product_id: box.id, quantity: 1 });
+  assert.match((await c.get('/warenkorb')).text, /Noch 50,01\s€ bis zum kostenlosen Versand/);
+  await c.post('/warenkorb/update', { product_id: box.id, quantity: 3 });
+  assert.match((await c.get('/warenkorb')).text, /✓ Versandkostenfrei/);
+  await c.post('/warenkorb/update', { product_id: box.id, quantity: 0 }); // „Entfernen“
+  page = (await c.get('/warenkorb')).text;
+  assert.doesNotMatch(page, new RegExp(`/produkte/${box.id}"`));
+  assert.match(page, new RegExp(`/produkte/${code.id}"`));
+});

@@ -24,6 +24,8 @@ function totals(items, discountRow = null) {
   return {
     subtotal, shipping, discount, discountCode: discountRow ? discountRow.code : null, discountPercent: discountRow ? discountRow.percent : 0,
     total: subtotal - discount + shipping, needsAddress: lines.some((l) => orders.needsShipping(l.object_type)),
+    // Warenwert der Boxen – Grundlage für „Noch X € bis zum kostenlosen Versand“
+    shippableSubtotal: lines.filter((l) => orders.needsShipping(l.object_type)).reduce((s, l) => s + l.unit_price * l.quantity, 0),
   };
 }
 

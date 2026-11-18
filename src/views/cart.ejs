@@ -7,7 +7,7 @@
 <div class="grid product-detail">
   <section class="panel">
     <table class="table">
-      <tr><th>Produkt</th><th>Art</th><th>Preis</th><th>Menge</th><th class="right">Summe</th></tr>
+      <tr><th>Produkt</th><th>Art</th><th>Preis</th><th>Menge</th><th class="right">Summe</th><th></th></tr>
       <% items.forEach((i) => { %>
       <tr>
         <td><a href="/produkte/<%= i.product.id %>"><%= i.product.name %></a> <span class="muted small"><%= i.product.category_name %></span></td>
@@ -16,18 +16,29 @@
         <td>
           <form method="post" action="/warenkorb/update" class="inline">
             <input type="hidden" name="product_id" value="<%= i.product.id %>">
-            <input type="number" name="quantity" value="<%= i.quantity %>" min="0" class="qty">
-            <button class="btn small">↻</button>
+            <input type="number" name="quantity" value="<%= i.quantity %>" min="1" class="qty" aria-label="Menge">
+            <button class="btn small" title="Menge übernehmen">↻</button>
           </form>
         </td>
         <td class="right"><%= eur(i.unit_price * i.quantity) %></td>
+        <td class="right">
+          <form method="post" action="/warenkorb/update" class="inline">
+            <input type="hidden" name="product_id" value="<%= i.product.id %>">
+            <input type="hidden" name="quantity" value="0">
+            <button class="btn small danger" title="<%= i.product.name %> entfernen" aria-label="<%= i.product.name %> entfernen">✕ Entfernen</button>
+          </form>
+        </td>
       </tr>
       <% }) %>
     </table>
-    <p class="small muted">Menge 0 entfernt die Position. Versand 5 € pauschal, versandkostenfrei für Boxen ab <%= eur(freeFrom) %>.</p>
   </section>
   <aside class="panel">
     <%- include('partials/totals', { totals }) %>
+    <% if (totals.needsAddress) { const missing = freeFrom - totals.shippableSubtotal; %>
+      <p class="small shipping-hint <%= missing > 0 ? '' : 'ok' %>">
+        <%= missing > 0 ? 'Noch ' + eur(missing) + ' bis zum kostenlosen Versand' : '✓ Versandkostenfrei' %>
+      </p>
+    <% } %>
     <a class="btn primary block" href="/warenkorb/kasse">Zur Kasse</a>
   </aside>
 </div>

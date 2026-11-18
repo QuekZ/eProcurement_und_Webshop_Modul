@@ -330,6 +330,8 @@ table.panel { padding: 0; }
 
 .match { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .match-label { color: var(--muted); white-space: nowrap; }
+.shipping-hint { margin: 4px 0 12px; padding: 8px 10px; border-radius: 6px; background: var(--panel-2); color: var(--text); text-align: center; }
+.shipping-hint.ok { color: var(--green); }
 .match-reasons { margin: 4px 0 0; }
 .bar { flex: 1; height: 6px; background: var(--panel-2); border-radius: 4px; overflow: hidden; }
 .bar span { display: block; height: 100%; background: var(--primary); }
