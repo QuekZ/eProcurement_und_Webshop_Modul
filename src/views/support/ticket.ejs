@@ -1,0 +1,26 @@
+<%- include('../partials/header') %>
+<div class="admin-top">
+  <h1>Anfrage #<%= ticket.id %>: <%= ticket.subject %></h1>
+  <span class="pill pill-<%= ticket.status %>"><%= STATUS[ticket.status] %></span>
+</div>
+<% if (token) { %><p class="small muted">Speichern Sie diese Seite als Lesezeichen, um später Antworten zu sehen.</p><% } %>
+<% if (ticket.order_number) { %><p class="small">Bezieht sich auf Bestellung <strong><%= ticket.order_number %></strong></p><% } %>
+<div class="panel">
+  <% for (const m of ticket.messages) { %>
+    <div class="message message-<%= m.author_type %>">
+      <div class="small muted"><strong><%= m.author_name %></strong><%= m.author_type === 'staff' ? ' (Kundenservice)' : '' %> · <%= date(m.created_at) %></div>
+      <div class="prewrap"><%= m.body %></div>
+    </div>
+  <% } %>
+  <% if (ticket.status !== 'closed') { %>
+  <form method="post" action="/support/ticket/<%= ticket.id %>" class="mt">
+    <%- include('../partials/csrf') %>
+    <input type="hidden" name="token" value="<%= token %>">
+    <div class="field"><label for="body">Antwort</label><textarea id="body" name="body" required></textarea></div>
+    <button type="submit">Senden</button>
+  </form>
+  <% } else { %>
+    <p class="muted">Diese Anfrage ist abgeschlossen. <a href="/support">Neue Anfrage stellen</a></p>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

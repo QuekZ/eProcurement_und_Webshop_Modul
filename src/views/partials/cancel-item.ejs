@@ -1,0 +1,18 @@
+<%# Stornoformular für eine Bestellposition (nur physische Produkte).
+    Aufruf: include('partials/cancel-item', { action: '/…/stornieren', item, maxQty }) %>
+<details class="cancel-item">
+  <summary>Stornieren</summary>
+  <form method="post" action="<%= action %>" data-confirm="<%= item.name %> wirklich stornieren? Dies kann nicht rückgängig gemacht werden.">
+    <%- include('csrf') %>
+    <input type="hidden" name="item_id" value="<%= item.id %>">
+    <div class="field">
+      <label for="cancel-qty-<%= item.id %>">Menge</label>
+      <input type="number" id="cancel-qty-<%= item.id %>" name="quantity" min="1" max="<%= maxQty %>" value="<%= maxQty %>">
+    </div>
+    <div class="field">
+      <label for="cancel-reason-<%= item.id %>">Grund (optional)</label>
+      <input type="text" id="cancel-reason-<%= item.id %>" name="reason" maxlength="200">
+    </div>
+    <button type="submit" class="btn-small btn-danger">Stornierung bestätigen</button>
+  </form>
+</details>

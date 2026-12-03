@@ -1,0 +1,25 @@
+<%- include('partials/header') %>
+<h1>Anbieter &amp; Marktpartner</h1>
+<p class="muted">Finden Sie gezielt Anbieter nach Name, Standort oder Zertifizierung.</p>
+<form class="filters" method="get" action="/anbieter">
+  <input type="search" name="q" value="<%= filters.q %>" placeholder="Name, Ort, Leistung …">
+  <select name="country" data-autosubmit>
+    <option value="">Alle Länder</option>
+    <% for (const c of countries) { %><option value="<%= c %>" <%= filters.country === c ? 'selected' : '' %>><%= c %></option><% } %>
+  </select>
+  <input type="text" name="certification" value="<%= filters.certification %>" placeholder="Zertifizierung, z. B. ISO 9001">
+  <button type="submit">Suchen</button>
+</form>
+<div class="feature-grid">
+  <% for (const s of suppliers) { %>
+  <a class="card feature" href="/anbieter/<%= s.slug %>">
+    <h3><%= s.name %></h3>
+    <p class="small muted"><%= [s.city, s.country].filter(Boolean).join(', ') %><% if (s.rating) { %> · ★ <%= s.rating.toLocaleString('de-DE') %><% } %></p>
+    <p class="small"><%= s.description %></p>
+    <% if (s.certifications) { %><p class="small"><strong>Zertifikate:</strong> <%= s.certifications %></p><% } %>
+    <p class="small muted"><%= s.product_count %> Produkte</p>
+  </a>
+  <% } %>
+</div>
+<% if (!suppliers.length) { %><div class="panel">Keine Anbieter gefunden.</div><% } %>
+<%- include('partials/footer') %>

@@ -1,0 +1,37 @@
+<%- include('../partials/header') %>
+<div class="admin-top">
+  <h1>Produkte</h1>
+  <a class="btn" href="/admin/produkte/neu">+ Neues Produkt</a>
+</div>
+<form class="filters" method="get">
+  <input type="search" name="q" value="<%= filters.q %>" placeholder="Name, SKU …">
+  <select name="type" data-autosubmit>
+    <option value="">Alle Produktarten</option>
+    <% for (const [key, t] of Object.entries(OBJECT_TYPES)) { %><option value="<%= key %>" <%= filters.type === key ? 'selected' : '' %>><%= t.label %></option><% } %>
+  </select>
+  <button type="submit">Filtern</button>
+</form>
+<div class="panel table-wrap">
+  <table>
+    <thead><tr><th></th><th>Produkt</th><th>Art</th><th>Kategorie</th><th class="right">Preis</th><th>Bestand</th><th>Status</th><th></th></tr></thead>
+    <% for (const p of items) { const t = getType(p.object_type); %>
+      <tr>
+        <td><% if (p.image) { %><img class="thumb" src="/uploads/<%= p.image %>" alt=""><% } else { %><span class="thumb"><%= t.icon %></span><% } %></td>
+        <td><a href="/admin/produkte/<%= p.id %>"><strong><%= p.name %></strong></a><br><span class="small muted"><%= p.sku %></span></td>
+        <td><span class="type-badge type-<%= p.object_type %>"><%= t.label %></span></td>
+        <td class="small"><%= p.category_name || '–' %></td>
+        <td class="right nowrap"><%= money(p.price_cents) %></td>
+        <td><%= t.tracksStock ? p.stock : '∞' %></td>
+        <td><span class="pill <%= p.active ? 'pill-approved' : 'pill-closed' %>"><%= p.active ? 'aktiv' : 'inaktiv' %></span></td>
+        <td class="nowrap">
+          <a class="btn btn-small btn-secondary" href="/admin/produkte/<%= p.id %>">Bearbeiten</a>
+          <form method="post" action="/admin/produkte/<%= p.id %>/loeschen" class="inline" data-confirm="Produkt „<%= p.name %>“ wirklich löschen?">
+            <%- include('../../partials/csrf') %><button type="submit" class="btn-small btn-danger">Löschen</button>
+          </form>
+        </td>
+      </tr>
+    <% } %>
+  </table>
+  <% if (!items.length) { %><p class="muted">Keine Produkte gefunden.</p><% } %>
+</div>
+<%- include('../partials/footer') %>

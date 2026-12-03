@@ -1,0 +1,108 @@
+<%- include('partials/header') %>
+<% const t = getType(product.object_type); %>
+<p class="small muted"><a href="/produkte">Produkte</a><% if (product.category_name) { %> › <a href="/produkte?category=<%= product.category_slug %>"><%= product.category_name %></a><% } %></p>
+
+<div class="product-detail">
+  <div>
+    <div class="product-image card">
+      <% if (product.image) { %><img src="/uploads/<%= product.image %>" alt="<%= product.name %>">
+      <% } else { %><span class="placeholder"><%= t.icon %></span><% } %>
+    </div>
+  </div>
+  <div>
+    <span class="type-badge type-<%= product.object_type %>"><%= t.icon %> <%= t.label %></span>
+    <% if (product.negotiable) { %><span class="tag">Preis verhandelbar</span><% } %>
+    <h1><%= product.name %></h1>
+    <p class="muted">Art.-Nr. <%= product.sku %><% if (product.supplier_name) { %> · Anbieter: <a href="/anbieter/<%= product.supplier_slug %>"><%= product.supplier_name %></a><% } %></p>
+    <p><%= product.short_description %></p>
+
+    <div class="card buy-box">
+      <% if (access.canSeePrices) { %>
+        <div class="price-big"><%= money(product.price_cents) %></div>
+        <p class="small muted">inkl. <%= settings.tax_rate %> % MwSt.<%= t.requiresShipping ? ', zzgl. Versand' : ', kein Versand' %></p>
+        <% if (tiers.length) { %>
+          <table class="small">
+            <tr><th>Staffelpreis ab</th><th>Stückpreis</th></tr>
+            <tr><td>1 Stück</td><td><%= money(product.price_cents) %></td></tr>
+            <% for (const tier of tiers) { %><tr><td><%= tier.min_qty %> Stück</td><td><%= money(tier.price_cents) %></td></tr><% } %>
+          </table>
+        <% } %>
+      <% } else { %>
+        <p><strong>Preise sind nur für freigeschaltete Kunden sichtbar.</strong></p>
+      <% } %>
+
+      <p class="small">
+        <% if (t.tracksStock) { %>
+          <span class="<%= product.stock > 0 ? 'ok' : 'warn' %>"><%= product.stock > 0 ? `${product.stock} auf Lager` : 'Derzeit nicht auf Lager' %></span> · Lieferzeit ca. <%= product.delivery_days %> Werktage
+        <% } else { %>
+          <span class="ok">Sofort verfügbar als Download nach Zahlungseingang</span>
+        <% } %>
+        <% if (t.generatesLicenseKey) { %><br>Inklusive Lizenz-/Aktivierungscode<% } %>
+      </p>
+
+      <% if (access.canBuy) { %>
+        <form method="post" action="/warenkorb/add" class="qty-row">
+          <%- include('partials/csrf') %>
+          <input type="hidden" name="product_id" value="<%= product.id %>">
+          <div><label for="qty">Menge</label><input type="number" id="qty" name="qty" value="<%= product.min_order_qty %>" min="<%= product.min_order_qty %>" <%= t.tracksStock ? `max=${product.stock}` : '' %>></div>
+          <button type="submit" <%= t.tracksStock && product.stock < 1 ? 'disabled' : '' %>>In den Warenkorb</button>
+        </form>
+        <% if (product.min_order_qty > 1) { %><p class="small muted">Mindestbestellmenge: <%= product.min_order_qty %></p><% } %>
+      <% } else { %>
+        <a class="btn" href="/konto/login?next=/produkt/<%= product.slug %>">Anmelden zum Bestellen</a>
+      <% } %>
+    </div>
+
+    <% if (product.negotiable) { %>
+    <div class="card buy-box">
+      <h3>Preis verhandeln</h3>
+      <% if (access.canNegotiate) { %>
+        <p class="small muted">Senden Sie dem Anbieter einen Preisvorschlag. Nach Annahme können Sie zum vereinbarten Preis bestellen.</p>
+        <form method="post" action="/konto/verhandlungen">
+          <%- include('partials/csrf') %>
+          <input type="hidden" name="product_id" value="<%= product.id %>">
+          <div class="grid-2">
+            <div class="field"><label for="n-qty">Menge</label><input type="number" id="n-qty" name="quantity" min="<%= product.min_order_qty %>" value="<%= Math.max(product.min_order_qty, 5) %>" required></div>
+            <div class="field"><label for="n-price">Ihr Stückpreis (€)</label><input type="text" id="n-price" name="proposed_price" inputmode="decimal" required></div>
+          </div>
+          <div class="field"><label for="n-msg">Nachricht (optional)</label><textarea id="n-msg" name="message" rows="2"></textarea></div>
+          <button type="submit" class="btn-secondary">Preisvorschlag senden</button>
+        </form>
+      <% } else { %>
+        <p class="small"><a href="/konto/login?next=/produkt/<%= product.slug %>">Melden Sie sich an</a>, um einen Preisvorschlag zu senden.</p>
+      <% } %>
+    </div>
+    <% } %>
+  </div>
+</div>
+
+<!-- Informationsklasse "Produktinformationen": Spezifikationen, Verwendungszweck, Qualität -->
+<div class="info-classes">
+  <div class="panel">
+    <h2>Beschreibung</h2>
+    <p class="prewrap"><%= product.description %></p>
+  </div>
+  <div class="panel">
+    <h2>Spezifikationen</h2>
+    <table class="kv">
+      <% for (const [k, v] of Object.entries(specs)) { %><tr><th><%= k %></th><td><%= v %></td></tr><% } %>
+      <% if (product.weight_grams) { %><tr><th>Gewicht</th><td><%= (product.weight_grams / 1000).toLocaleString('de-DE') %> kg</td></tr><% } %>
+    </table>
+  </div>
+  <div class="panel">
+    <h2>Verwendung &amp; Qualität</h2>
+    <table class="kv">
+      <tr><th>Verwendungszweck</th><td><%= product.intended_use || '–' %></td></tr>
+      <tr><th>Qualität</th><td><%= product.quality || '–' %></td></tr>
+      <tr><th>Produktart</th><td><%= t.label %> – <span class="muted small"><%= t.description %></span></td></tr>
+    </table>
+  </div>
+</div>
+
+<% if (related.length) { %>
+<h2 class="mt">Ähnliche Produkte</h2>
+<div class="product-grid">
+  <% for (const p of related) { %><%- include('partials/product-card', { p }) %><% } %>
+</div>
+<% } %>
+<%- include('partials/footer') %>

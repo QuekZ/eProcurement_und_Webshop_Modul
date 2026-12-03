@@ -1,0 +1,17 @@
+<%- include('partials/header') %>
+<div class="login-box panel">
+  <h1><%= title %></h1>
+  <% if (pending) { %>
+    <p>Ihr Kundenkonto wurde angelegt, muss aber noch vom Anbieter geprüft und freigeschaltet werden (Markt-Zutrittsregelung).</p>
+    <p class="muted small">Sie erhalten vollen Zugriff, sobald die Freischaltung erfolgt ist.</p>
+  <% } else if (customer) { %>
+    <p>Ihr Konto hat für diesen Bereich keinen Zugang.</p>
+  <% } else { %>
+    <p><%= MARKET_MODES[access.mode].description %></p>
+    <div class="actions">
+      <a class="btn" href="/konto/login">Anmelden</a>
+      <a class="btn btn-secondary" href="/konto/registrieren">Zugang beantragen</a>
+    </div>
+  <% } %>
+</div>
+<%- include('partials/footer') %>

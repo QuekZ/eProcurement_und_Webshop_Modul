@@ -1,0 +1,25 @@
+<%- include('partials/header') %>
+<section class="hero">
+  <h1><%= settings.shop_name %></h1>
+  <p><%= settings.shop_tagline %></p>
+  <div class="actions">
+    <a class="btn" href="/produkte">Zum Katalog</a>
+    <a class="btn btn-secondary" href="/berater">Produktberater starten</a>
+  </div>
+</section>
+
+<h2>Kategorien</h2>
+<div class="feature-grid">
+  <% for (const c of categories) { %>
+  <a class="card feature" href="/produkte?category=<%= c.slug %>">
+    <h3><%= c.name %></h3>
+    <p class="muted small"><%= c.description %> · <%= c.product_count %> Produkte</p>
+  </a>
+  <% } %>
+</div>
+
+<h2>Neu im Sortiment</h2>
+<div class="product-grid">
+  <% for (const p of products) { %><%- include('partials/product-card', { p }) %><% } %>
+</div>
+<%- include('partials/footer') %>

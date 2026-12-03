@@ -1,0 +1,99 @@
+<%- include('../partials/header') %>
+<p class="small muted"><a href="/admin/bestellungen">Bestellungen</a> › <%= order.order_number %></p>
+<div class="admin-top">
+  <h1>Bestellung <%= order.order_number %></h1>
+  <div class="actions">
+    <a class="btn btn-secondary btn-small" href="/admin/bestellungen/<%= order.id %>/export.xml">XML exportieren</a>
+    <a class="btn btn-secondary btn-small" href="/admin/bestellungen/<%= order.id %>/export.edi">EDIFACT exportieren</a>
+    <% if (order.needsShipping && order.status !== 'cancelled') { %>
+    <form method="post" action="/admin/bestellungen/<%= order.id %>/logistik" class="inline">
+      <%- include('../../partials/csrf') %><button type="submit" class="btn-small">📦 An Logistik übergeben (EDI)</button>
+    </form>
+    <% } %>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="panel">
+    <h2>Status ändern</h2>
+    <form method="post" action="/admin/bestellungen/<%= order.id %>">
+      <%- include('../../partials/csrf') %>
+      <div class="grid-2">
+        <div class="field">
+          <label for="status">Auftrags-/Lieferstatus</label>
+          <select id="status" name="status">
+            <% for (const [key, label] of Object.entries(ORDER_STATUS)) { %><option value="<%= key %>" <%= order.status === key ? 'selected' : '' %>><%= label %></option><% } %>
+          </select>
+        </div>
+        <div class="field">
+          <label for="payment_status">Zahlungsstatus</label>
+          <select id="payment_status" name="payment_status">
+            <% for (const [key, label] of Object.entries(PAYMENT_STATUS)) { %><option value="<%= key %>" <%= order.payment_status === key ? 'selected' : '' %>><%= label %></option><% } %>
+          </select>
+        </div>
+        <div class="field"><label for="carrier">Versanddienstleister</label><input type="text" id="carrier" name="carrier" value="<%= order.carrier || settings.logistics_carrier %>"></div>
+        <div class="field"><label for="tracking_number">Sendungsnummer</label><input type="text" id="tracking_number" name="tracking_number" value="<%= order.tracking_number || '' %>"></div>
+      </div>
+      <button type="submit">Speichern</button>
+      <p class="small muted">Bei „Storniert“ wird der Lagerbestand automatisch zurückgebucht.</p>
+    </form>
+  </div>
+  <div class="panel">
+    <h2>Kunde</h2>
+    <table class="kv small">
+      <tr><th>Name</th><td><%= order.company ? order.company + ', ' : '' %><%= order.first_name %> <%= order.last_name %></td></tr>
+      <tr><th>E-Mail</th><td><%= order.email %></td></tr>
+      <tr><th>Adresse</th><td><%= order.street %>, <%= order.zip %> <%= order.city %>, <%= order.country %></td></tr>
+      <tr><th>Konto</th><td><%- order.customer_id ? `<a href="/admin/kunden/${order.customer_id}">Kundenkonto öffnen</a>` : 'Gastbestellung' %></td></tr>
+      <tr><th>Zahlungsart</th><td><%= PROVIDERS[order.payment_method]?.label || order.payment_method %><% if (order.payment_reference) { %> · Ref. <span class="code"><%= order.payment_reference %></span><% } %></td></tr>
+      <% if (order.notes) { %><tr><th>Anmerkungen</th><td class="prewrap"><%= order.notes %></td></tr><% } %>
+    </table>
+  </div>
+</div>
+
+<div class="panel table-wrap">
+  <h2>Positionen</h2>
+  <table>
+    <thead><tr><th>Artikel</th><th>Art</th><th>Menge</th><th class="right">Stückpreis</th><th>Preisquelle</th><th>Lizenz / Download</th><th>Storno</th></tr></thead>
+    <% for (const i of order.items) { const t = getType(i.object_type); %>
+      <tr>
+        <td><strong><%= i.name %></strong><br><span class="small muted"><%= i.sku %></span></td>
+        <td><span class="type-badge type-<%= i.object_type %>"><%= t.label %></span></td>
+        <td><%= i.open_qty %><% if (i.cancelled_qty) { %><br><span class="small warn"><%= i.cancelled_qty %> von <%= i.quantity %> storniert</span><% } %></td>
+        <td class="right nowrap"><%= money(i.unit_price_cents) %></td>
+        <td class="small"><%= { base: 'Listenpreis', tier: 'Staffelpreis', negotiation: `Verhandlung #${i.negotiation_id}` }[i.price_source] %></td>
+        <td class="small"><% if (i.license_key) { %><span class="code"><%= i.license_key %></span><% } %><% if (i.download_token) { %><br>Download-Link aktiv<% } %></td>
+        <td class="small">
+          <% if (cancellableQty(i) > 0) { %>
+            <%- include('../../partials/cancel-item', { action: `/admin/bestellungen/${order.id}/positionen/${i.id}/stornieren`, item: i, maxQty: cancellableQty(i) }) %>
+          <% } else if (!t.cancellable) { %>
+            <span class="muted">nicht stornierbar</span>
+          <% } else { %>
+            <span class="muted">–</span>
+          <% } %>
+        </td>
+      </tr>
+    <% } %>
+  </table>
+  <div class="grid-2 mt"><div></div>
+    <div>
+      <%- include('../../partials/totals', { totals: { subtotal: order.subtotal_cents, shipping: order.shipping_cents, total: order.total_cents, tax: order.tax_cents, needsShipping: order.needsShipping, taxRate: order.contract.totals.taxRate } }) %>
+      <% if (order.refunded_cents) { %><p class="small right">Erstattet bzw. zu erstatten: <strong><%= money(order.refunded_cents) %></strong></p><% } %>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="panel">
+    <h2>Kontraktüberwachung (Verlauf)</h2>
+    <ul class="timeline small">
+      <% for (const e of order.events) { %><li><span class="muted"><%= date(e.created_at) %> · <%= e.actor || 'System' %></span><br><%= e.message %></li><% } %>
+    </ul>
+  </div>
+  <div class="panel">
+    <h2>Vertrags-Snapshot (Hard-Facts)</h2>
+    <p class="small muted">Unveränderliche Kopie aller Vertragsdaten zum Zeitpunkt des Abschlusses.</p>
+    <pre class="code small"><%= JSON.stringify(order.contract, null, 2) %></pre>
+  </div>
+</div>
+<%- include('../partials/footer') %>

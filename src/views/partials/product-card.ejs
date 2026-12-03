@@ -1,0 +1,25 @@
+<% const t = getType(p.object_type); %>
+<article class="card product-card">
+  <a href="/produkt/<%= p.slug %>" class="product-image">
+    <% if (p.image) { %><img src="/uploads/<%= p.image %>" alt="<%= p.name %>" loading="lazy">
+    <% } else { %><span class="placeholder"><%= t.icon %></span><% } %>
+  </a>
+  <div class="card-body">
+    <span class="type-badge type-<%= p.object_type %>"><%= t.icon %> <%= t.label %></span>
+    <% if (p.negotiable) { %><span class="tag">verhandelbar</span><% } %>
+    <h3><a href="/produkt/<%= p.slug %>"><%= p.name %></a></h3>
+    <p class="muted small"><%= p.short_description %></p>
+    <div class="card-footer">
+      <% if (access.canSeePrices) { %>
+        <span class="price"><%= money(p.price_cents) %></span>
+      <% } else { %>
+        <span class="muted small">Preis nach Freischaltung</span>
+      <% } %>
+      <% if (t.tracksStock) { %>
+        <span class="small <%= p.stock > 0 ? 'ok' : 'warn' %>"><%= p.stock > 0 ? 'Auf Lager' : 'Ausverkauft' %></span>
+      <% } else { %>
+        <span class="small ok">Sofort-Download</span>
+      <% } %>
+    </div>
+  </div>
+</article>

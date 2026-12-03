@@ -1,0 +1,55 @@
+<%- include('../partials/header') %>
+<p class="small muted"><a href="/admin/kunden">Kunden</a> › <%= item.email %></p>
+<h1><%= title %></h1>
+<form method="post" action="/admin/kunden/<%= item.id %>">
+  <%- include('../../partials/csrf') %>
+  <div class="grid-2">
+    <div class="panel">
+      <h2>Adressdaten</h2>
+      <div class="field"><label>E-Mail</label><input type="email" value="<%= item.email %>" disabled></div>
+      <div class="field"><label for="company">Firma</label><input type="text" id="company" name="company" value="<%= item.company || '' %>"></div>
+      <div class="grid-2">
+        <div class="field"><label for="first_name">Vorname</label><input type="text" id="first_name" name="first_name" value="<%= item.first_name %>"></div>
+        <div class="field"><label for="last_name">Nachname</label><input type="text" id="last_name" name="last_name" value="<%= item.last_name %>"></div>
+      </div>
+      <div class="field"><label for="street">Straße</label><input type="text" id="street" name="street" value="<%= item.street || '' %>"></div>
+      <div class="grid-3">
+        <div class="field"><label for="zip">PLZ</label><input type="text" id="zip" name="zip" value="<%= item.zip || '' %>"></div>
+        <div class="field"><label for="city">Ort</label><input type="text" id="city" name="city" value="<%= item.city || '' %>"></div>
+        <div class="field"><label for="country">Land</label><input type="text" id="country" name="country" value="<%= item.country || '' %>"></div>
+      </div>
+      <div class="field"><label for="phone">Telefon</label><input type="text" id="phone" name="phone" value="<%= item.phone || '' %>"></div>
+    </div>
+    <div>
+      <div class="panel">
+        <h2>Marktzugang &amp; Bonität</h2>
+        <div class="field">
+          <label for="status">Freischaltung</label>
+          <select id="status" name="status">
+            <% for (const [key, label] of Object.entries(STATUS)) { %><option value="<%= key %>" <%= item.status === key ? 'selected' : '' %>><%= label %></option><% } %>
+          </select>
+          <div class="help">Nur freigeschaltete Kunden dürfen im beschränkten/geschlossenen Markt Preise sehen und bestellen.</div>
+        </div>
+        <div class="field">
+          <label for="credit_rating">Bonitätsauskunft</label>
+          <select id="credit_rating" name="credit_rating">
+            <% for (const [key, label] of Object.entries(CREDIT_RATINGS)) { %><option value="<%= key %>" <%= item.credit_rating === key ? 'selected' : '' %>><%= label %></option><% } %>
+          </select>
+          <div class="help">Steuert u. a. die Freigabe von „Kauf auf Rechnung“ (siehe Einstellungen → Zahlung).</div>
+        </div>
+        <div class="field"><label for="reference_info">Referenzen / Notizen</label><textarea id="reference_info" name="reference_info"><%= item.reference_info || '' %></textarea></div>
+        <button type="submit">Speichern</button>
+      </div>
+      <div class="panel">
+        <h2>Bestellungen</h2>
+        <% if (!orders.length) { %><p class="muted small">Keine Bestellungen.</p><% } %>
+        <table class="small">
+          <% for (const o of orders) { %>
+            <tr><td><a href="/admin/bestellungen/<%= o.id %>"><%= o.order_number %></a></td><td><span class="pill pill-<%= o.status %>"><%= ORDER_STATUS[o.status] %></span></td><td class="right"><%= money(o.total_cents) %></td></tr>
+          <% } %>
+        </table>
+      </div>
+    </div>
+  </div>
+</form>
+<%- include('../partials/footer') %>

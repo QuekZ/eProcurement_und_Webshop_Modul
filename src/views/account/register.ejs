@@ -1,0 +1,33 @@
+<%- include('../partials/header') %>
+<div class="panel" style="max-width:640px;margin:0 auto">
+  <h1><%= access.mode === 'open' ? 'Kundenkonto anlegen' : 'Zugang beantragen' %></h1>
+  <% if (access.mode !== 'open') { %>
+    <div class="alert alert-info small">Dieser Marktplatz ist <strong><%= MARKET_MODES[access.mode].label.toLowerCase() %></strong>. Nach der Registrierung prüfen wir Ihre Angaben und schalten Ihr Konto frei.</div>
+  <% } %>
+  <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+  <form method="post" action="/konto/registrieren">
+    <%- include('../partials/csrf') %>
+    <div class="grid-2">
+      <div class="field"><label for="email">E-Mail *</label><input type="email" id="email" name="email" value="<%= values.email || '' %>" required></div>
+      <div class="field"><label for="password">Passwort * <span class="help">(mind. 8 Zeichen)</span></label><input type="password" id="password" name="password" minlength="8" required></div>
+    </div>
+    <div class="field"><label for="company">Firma</label><input type="text" id="company" name="company" value="<%= values.company || '' %>"></div>
+    <div class="grid-2">
+      <div class="field"><label for="first_name">Vorname *</label><input type="text" id="first_name" name="first_name" value="<%= values.first_name || '' %>" required></div>
+      <div class="field"><label for="last_name">Nachname *</label><input type="text" id="last_name" name="last_name" value="<%= values.last_name || '' %>" required></div>
+    </div>
+    <div class="field"><label for="street">Straße und Hausnummer</label><input type="text" id="street" name="street" value="<%= values.street || '' %>"></div>
+    <div class="grid-3">
+      <div class="field"><label for="zip">PLZ</label><input type="text" id="zip" name="zip" value="<%= values.zip || '' %>"></div>
+      <div class="field"><label for="city">Ort</label><input type="text" id="city" name="city" value="<%= values.city || '' %>"></div>
+      <div class="field"><label for="country">Land</label><input type="text" id="country" name="country" value="<%= values.country || 'DE' %>"></div>
+    </div>
+    <div class="field"><label for="phone">Telefon</label><input type="text" id="phone" name="phone" value="<%= values.phone || '' %>"></div>
+    <% if (access.mode !== 'open') { %>
+    <div class="field"><label for="reference_info">Referenzen / Begründung</label><textarea id="reference_info" name="reference_info" placeholder="z. B. Handelsregisternummer, bisherige Geschäftsbeziehungen"><%= values.reference_info || '' %></textarea></div>
+    <% } %>
+    <p class="small muted">Es gilt unsere <a href="/seite/datenschutz" target="_blank">Datenschutzerklärung</a>.</p>
+    <button type="submit" class="btn-block"><%= access.mode === 'open' ? 'Konto anlegen' : 'Zugang beantragen' %></button>
+  </form>
+</div>
+<%- include('../partials/footer') %>

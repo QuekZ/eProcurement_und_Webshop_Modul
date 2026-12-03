@@ -1,0 +1,13 @@
+<%- include('partials/header') %>
+<div class="login-box panel">
+  <h1>Bestellstatus</h1>
+  <p class="muted small">Geben Sie Ihre Bestellnummer und die bei der Bestellung verwendete E-Mail-Adresse ein.</p>
+  <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+  <form method="post" action="/bestellstatus">
+    <%- include('partials/csrf') %>
+    <div class="field"><label for="order_number">Bestellnummer</label><input type="text" id="order_number" name="order_number" value="<%= values.order_number || '' %>" placeholder="ES-2026-00001" required></div>
+    <div class="field"><label for="email">E-Mail</label><input type="email" id="email" name="email" value="<%= values.email || '' %>" required></div>
+    <button type="submit" class="btn-block">Status abfragen</button>
+  </form>
+</div>
+<%- include('partials/footer') %>

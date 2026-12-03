@@ -1,0 +1,35 @@
+<%- include('partials/header') %>
+<div class="admin-top"><h1>Kategorien</h1></div>
+<div class="layout-sidebar" style="grid-template-columns: 1fr 340px;">
+  <div class="panel table-wrap">
+    <table>
+      <thead><tr><th>Name</th><th>Slug</th><th>Produkte</th><th>Reihenfolge</th><th></th></tr></thead>
+      <% for (const c of items) { %>
+        <tr>
+          <td><strong><%= c.name %></strong><br><span class="small muted"><%= c.description %></span></td>
+          <td class="small"><%= c.slug %></td>
+          <td><%= c.product_count %></td>
+          <td><%= c.sort_order %></td>
+          <td class="nowrap">
+            <a class="btn btn-small btn-secondary" href="?edit=<%= c.id %>">Bearbeiten</a>
+            <form method="post" action="/admin/kategorien/<%= c.id %>/loeschen" class="inline" data-confirm="Kategorie löschen? Produkte bleiben erhalten, verlieren aber die Zuordnung.">
+              <%- include('../partials/csrf') %><button type="submit" class="btn-small btn-danger">Löschen</button>
+            </form>
+          </td>
+        </tr>
+      <% } %>
+    </table>
+  </div>
+  <form class="panel" method="post" action="/admin/kategorien">
+    <%- include('../partials/csrf') %>
+    <h2><%= editing ? 'Kategorie bearbeiten' : 'Neue Kategorie' %></h2>
+    <input type="hidden" name="id" value="<%= editing ? editing.id : '' %>">
+    <div class="field"><label for="name">Name *</label><input type="text" id="name" name="name" value="<%= editing ? editing.name : '' %>" required></div>
+    <div class="field"><label for="slug">Slug <span class="help">(leer = automatisch)</span></label><input type="text" id="slug" name="slug" value="<%= editing ? editing.slug : '' %>"></div>
+    <div class="field"><label for="description">Beschreibung</label><textarea id="description" name="description"><%= editing ? editing.description : '' %></textarea></div>
+    <div class="field"><label for="sort_order">Reihenfolge</label><input type="number" id="sort_order" name="sort_order" value="<%= editing ? editing.sort_order : 0 %>"></div>
+    <button type="submit">Speichern</button>
+    <% if (editing) { %><a class="btn btn-secondary" href="/admin/kategorien">Abbrechen</a><% } %>
+  </form>
+</div>
+<%- include('partials/footer') %>

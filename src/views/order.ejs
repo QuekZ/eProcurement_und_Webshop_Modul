@@ -1,0 +1,88 @@
+<%- include('partials/header') %>
+<% if (justPlaced) { %>
+  <%- include('partials/checkout-steps', { step: 3 }) %>
+  <div class="alert alert-success"><strong>Vielen Dank für Ihre Bestellung!</strong> Ihre Bestellnummer lautet <strong><%= order.order_number %></strong>. Bewahren Sie diese für Rückfragen auf.</div>
+<% } %>
+<div class="admin-top">
+  <h1>Bestellung <%= order.order_number %></h1>
+  <a class="btn btn-secondary" href="/support?order=<%= order.order_number %>">Frage zur Bestellung</a>
+</div>
+
+<div class="grid-2">
+  <div class="panel">
+    <h2>Status</h2>
+    <table class="kv">
+      <tr><th>Bestellt am</th><td><%= date(order.created_at) %></td></tr>
+      <tr><th>Auftragsstatus</th><td><span class="pill pill-<%= order.status %>"><%= ORDER_STATUS[order.status] %></span></td></tr>
+      <tr><th>Zahlung</th><td><span class="pill pill-<%= order.payment_status %>"><%= PAYMENT_STATUS[order.payment_status] %></span> · <%= order.contract.payment_method %></td></tr>
+      <% if (order.tracking_number) { %><tr><th>Sendungsnummer</th><td><%= order.carrier %> <span class="code"><%= order.tracking_number %></span></td></tr><% } %>
+    </table>
+    <% if (order.payment_method === 'prepayment' && order.payment_status === 'pending') { %>
+      <div class="alert alert-info mt small">
+        Bitte überweisen Sie <strong><%= money(order.total_cents) %></strong> mit dem Verwendungszweck <strong><%= order.order_number %></strong> an:<br>
+        <span class="prewrap"><%= settings.bank_details %></span>
+      </div>
+    <% } %>
+  </div>
+  <div class="panel">
+    <h2>Verlauf</h2>
+    <ul class="timeline small">
+      <% for (const e of order.events) { %><li><span class="muted"><%= date(e.created_at) %></span><br><%= e.message %></li><% } %>
+    </ul>
+  </div>
+</div>
+
+<div class="panel table-wrap">
+  <h2>Positionen</h2>
+  <table>
+    <thead><tr><th>Artikel</th><th>Menge</th><th class="right">Stückpreis</th><th class="right">Summe</th><th>Lieferung</th></tr></thead>
+    <% for (const i of order.items) { const t = getType(i.object_type); %>
+      <tr>
+        <td><strong><%= i.name %></strong><br><span class="small muted"><%= i.sku %> · <%= t.label %></span></td>
+        <td>
+          <%= i.open_qty %>
+          <% if (i.cancelled_qty) { %><br><span class="small warn"><%= i.cancelled_qty %> storniert</span><% } %>
+        </td>
+        <td class="right nowrap"><%= money(i.unit_price_cents) %></td>
+        <td class="right nowrap"><%= money(i.unit_price_cents * i.open_qty) %></td>
+        <td class="small">
+          <% if (t.requiresShipping && i.open_qty > 0) { %>Versand<% } %>
+          <% if (cancellableQty(i) > 0) { %>
+            <%- include('partials/cancel-item', { action: `/bestellung/${order.order_number}/stornieren`, item: i, maxQty: cancellableQty(i) }) %>
+          <% } %>
+          <% if (i.license_key || i.download_token) { %>
+            <% if (order.payment_status === 'paid') { %>
+              <% if (i.license_key) { %><br>Lizenzschlüssel: <span class="code"><%= i.license_key %></span><% } %>
+              <% if (i.download_token) { %><br><a class="btn btn-small" href="/download/<%= i.download_token %>">⬇ Download</a><% } %>
+            <% } else { %>
+              <br><span class="muted">Lizenz/Download nach Zahlungseingang</span>
+            <% } %>
+          <% } %>
+        </td>
+      </tr>
+    <% } %>
+  </table>
+  <div class="grid-2 mt">
+    <div></div>
+    <% const tot = { subtotal: order.subtotal_cents, shipping: order.shipping_cents, total: order.total_cents, tax: order.tax_cents, needsShipping: order.needsShipping, taxRate: order.contract.totals.taxRate }; %>
+    <div>
+      <%- include('partials/totals', { totals: tot }) %>
+      <% if (order.refunded_cents) { %><p class="small ok right">Erstattet: <%= money(order.refunded_cents) %></p><% } %>
+    </div>
+  </div>
+  <% if (order.items.some((i) => getType(i.object_type).cancellable) && ['received', 'confirmed'].includes(order.status)) { %>
+    <p class="small muted mt">Physische Produkte können storniert werden, solange die Bestellung noch nicht an den Versand übergeben wurde. Digitale und semi-digitale Produkte sind von der Stornierung ausgeschlossen.</p>
+  <% } %>
+</div>
+
+<!-- Vertragsdaten (Hard-Facts) -->
+<div class="panel">
+  <h2>Vertragsdaten</h2>
+  <table class="kv small">
+    <tr><th>Verkäufer</th><td class="prewrap"><%= order.contract.seller.imprint %></td></tr>
+    <tr><th>Käufer</th><td><%= order.contract.buyer.company ? order.contract.buyer.company + ', ' : '' %><%= order.contract.buyer.name %><br><%= order.contract.buyer.address %></td></tr>
+    <tr><th>AGB</th><td>Version <%= order.terms_version %>, akzeptiert am <%= date(order.terms_accepted_at) %></td></tr>
+    <% if (order.withdrawal_waived) { %><tr><th>Widerruf</th><td>Zustimmung zur sofortigen Ausführung digitaler Inhalte erteilt (§ 356 Abs. 5 BGB)</td></tr><% } %>
+  </table>
+</div>
+<%- include('partials/footer') %>

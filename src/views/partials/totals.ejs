@@ -1,0 +1,6 @@
+<table class="totals">
+  <tr><td>Zwischensumme</td><td class="right"><%= money(totals.subtotal) %></td></tr>
+  <tr><td>Versand<% if (!totals.needsShipping) { %> <span class="muted small">(nur digitale Artikel)</span><% } %></td><td class="right"><%= totals.shipping ? money(totals.shipping) : 'kostenlos' %></td></tr>
+  <tr class="grand"><td>Gesamt</td><td class="right"><%= money(totals.total) %></td></tr>
+  <tr><td class="small muted">enthaltene MwSt. (<%= totals.taxRate %> %)</td><td class="right small muted"><%= money(totals.tax) %></td></tr>
+</table>

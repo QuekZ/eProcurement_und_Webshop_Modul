@@ -1,0 +1,22 @@
+<%- include('../partials/header') %>
+<p class="small muted"><a href="/admin/anbieter">Anbieter</a> › <%= item.name || 'Neu' %></p>
+<h1><%= title %></h1>
+<form class="panel" method="post" action="/admin/anbieter/<%= item.id || 'neu' %>" style="max-width:760px">
+  <%- include('../../partials/csrf') %>
+  <div class="grid-2">
+    <div class="field"><label for="name">Name *</label><input type="text" id="name" name="name" value="<%= item.name || '' %>" required></div>
+    <div class="field"><label for="slug">Slug <span class="help">(leer = automatisch)</span></label><input type="text" id="slug" name="slug" value="<%= item.slug || '' %>"></div>
+  </div>
+  <div class="field"><label for="description">Beschreibung</label><textarea id="description" name="description"><%= item.description || '' %></textarea></div>
+  <div class="grid-2">
+    <div class="field"><label for="city">Ort</label><input type="text" id="city" name="city" value="<%= item.city || '' %>"></div>
+    <div class="field"><label for="country">Land (ISO-Code)</label><input type="text" id="country" name="country" value="<%= item.country || '' %>"></div>
+    <div class="field"><label for="website">Website</label><input type="url" id="website" name="website" value="<%= item.website || '' %>"></div>
+    <div class="field"><label for="email">E-Mail</label><input type="email" id="email" name="email" value="<%= item.email || '' %>"></div>
+    <div class="field"><label for="certifications">Zertifizierungen</label><input type="text" id="certifications" name="certifications" value="<%= item.certifications || '' %>" placeholder="ISO 9001, CE …"></div>
+    <div class="field"><label for="rating">Bewertung (0–5)</label><input type="text" id="rating" name="rating" value="<%= item.rating ?? '' %>" inputmode="decimal"></div>
+  </div>
+  <button type="submit">Speichern</button>
+  <a class="btn btn-secondary" href="/admin/anbieter">Abbrechen</a>
+</form>
+<%- include('../partials/footer') %>

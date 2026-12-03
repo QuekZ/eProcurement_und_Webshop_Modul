@@ -1,0 +1,28 @@
+<%- include('../partials/header') %>
+<h1>Hilfe &amp; Kontakt</h1>
+<div class="grid-2">
+  <div class="panel">
+    <h2>Häufige Fragen</h2>
+    <% for (const f of faqs) { %>
+      <details class="faq"><summary><%= f.question %></summary><p class="prewrap"><%= f.answer %></p></details>
+    <% } %>
+    <p class="small mt">Status einer Bestellung prüfen? <a href="/bestellstatus">Zur Bestellstatus-Abfrage</a></p>
+  </div>
+  <div class="panel">
+    <h2>Anfrage senden</h2>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+    <form method="post" action="/support">
+      <%- include('../partials/csrf') %>
+      <div class="grid-2">
+        <div class="field"><label for="name">Name *</label><input type="text" id="name" name="name" value="<%= values.name || '' %>" required></div>
+        <div class="field"><label for="email">E-Mail *</label><input type="email" id="email" name="email" value="<%= values.email || '' %>" required></div>
+      </div>
+      <div class="field"><label for="order_number">Bestellnummer (optional)</label><input type="text" id="order_number" name="order_number" value="<%= values.order_number || '' %>"></div>
+      <div class="field"><label for="subject">Betreff *</label><input type="text" id="subject" name="subject" value="<%= values.subject || '' %>" required></div>
+      <div class="field"><label for="message">Nachricht *</label><textarea id="message" name="message" rows="5" required><%= values.message || '' %></textarea></div>
+      <button type="submit">Anfrage senden</button>
+    </form>
+    <p class="small muted mt">Oder per E-Mail: <%= settings.support_email %></p>
+  </div>
+</div>
+<%- include('../partials/footer') %>

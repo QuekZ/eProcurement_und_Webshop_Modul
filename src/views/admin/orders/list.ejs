@@ -1,0 +1,27 @@
+<%- include('../partials/header') %>
+<div class="admin-top"><h1>Bestellungen</h1></div>
+<form class="filters" method="get">
+  <input type="search" name="q" value="<%= filters.q %>" placeholder="Nummer, E-Mail, Name, Firma …">
+  <select name="status" data-autosubmit>
+    <option value="">Alle Status</option>
+    <% for (const [key, label] of Object.entries(ORDER_STATUS)) { %><option value="<%= key %>" <%= filters.status === key ? 'selected' : '' %>><%= label %></option><% } %>
+  </select>
+  <button type="submit">Filtern</button>
+</form>
+<div class="panel table-wrap">
+  <table>
+    <thead><tr><th>Nummer</th><th>Datum</th><th>Kunde</th><th>Zahlung</th><th>Status</th><th class="right">Summe</th></tr></thead>
+    <% for (const o of items) { %>
+      <tr>
+        <td><a href="/admin/bestellungen/<%= o.id %>"><strong><%= o.order_number %></strong></a></td>
+        <td class="small"><%= date(o.created_at) %></td>
+        <td class="small"><%= o.company ? o.company + ' · ' : '' %><%= o.first_name %> <%= o.last_name %><br><span class="muted"><%= o.email %><%= o.customer_id ? '' : ' (Gast)' %></span></td>
+        <td><span class="pill pill-<%= o.payment_status %>"><%= PAYMENT_STATUS[o.payment_status] %></span><br><span class="small muted"><%= PROVIDERS[o.payment_method]?.label || o.payment_method %></span></td>
+        <td><span class="pill pill-<%= o.status %>"><%= ORDER_STATUS[o.status] %></span></td>
+        <td class="right nowrap"><%= money(o.total_cents) %></td>
+      </tr>
+    <% } %>
+  </table>
+  <% if (!items.length) { %><p class="muted">Keine Bestellungen gefunden.</p><% } %>
+</div>
+<%- include('../partials/footer') %>

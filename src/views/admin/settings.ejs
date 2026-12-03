@@ -1,0 +1,32 @@
+<%- include('partials/header') %>
+<div class="admin-top"><h1>Einstellungen</h1></div>
+<p class="muted small">Das Formular wird aus <span class="code">src/domain/settings.js</span> (SCHEMA) erzeugt. Neue Einstellungen dort ergänzen.</p>
+<form method="post" action="/admin/einstellungen">
+  <%- include('../partials/csrf') %>
+  <% for (const [group, fields] of Object.entries(groups)) { %>
+  <div class="panel">
+    <h2><%= group %></h2>
+    <% for (const f of fields) { %>
+      <div class="field">
+        <label for="s-<%= f.key %>"><%= f.label %></label>
+        <% if (f.type === 'textarea') { %>
+          <textarea id="s-<%= f.key %>" name="<%= f.key %>" rows="4"><%= f.value %></textarea>
+        <% } else if (f.type === 'select') { %>
+          <select id="s-<%= f.key %>" name="<%= f.key %>">
+            <% for (const o of f.options) { %><option value="<%= o.value %>" <%= f.value === o.value ? 'selected' : '' %>><%= o.label %></option><% } %>
+          </select>
+        <% } else if (f.type === 'multiselect') { %>
+          <% for (const o of f.options) { %>
+            <label class="check"><input type="checkbox" name="<%= f.key %>" value="<%= o.value %>" <%= f.value.includes(o.value) ? 'checked' : '' %>> <%= o.label %></label>
+          <% } %>
+        <% } else { %>
+          <input type="text" id="s-<%= f.key %>" name="<%= f.key %>" value="<%= f.value %>" <%= ['number', 'money'].includes(f.type) ? 'inputmode=decimal' : '' %>>
+        <% } %>
+        <% if (f.help) { %><div class="help"><%= f.help %></div><% } %>
+      </div>
+    <% } %>
+  </div>
+  <% } %>
+  <button type="submit" class="btn-large">Einstellungen speichern</button>
+</form>
+<%- include('partials/footer') %>

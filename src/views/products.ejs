@@ -1,0 +1,68 @@
+<%- include('partials/header') %>
+<div class="layout-sidebar">
+  <aside class="panel">
+    <form method="get" action="/produkte">
+      <div class="field">
+        <label for="q">Suchbegriff</label>
+        <input type="search" id="q" name="q" value="<%= filters.q %>">
+      </div>
+      <div class="field">
+        <label for="type">Produktart</label>
+        <select id="type" name="type" data-autosubmit>
+          <option value="">Alle</option>
+          <% for (const [key, t] of Object.entries(OBJECT_TYPES)) { %>
+            <option value="<%= key %>" <%= filters.type === key ? 'selected' : '' %>><%= t.icon %> <%= t.label %></option>
+          <% } %>
+        </select>
+      </div>
+      <div class="field">
+        <label for="category">Kategorie</label>
+        <select id="category" name="category" data-autosubmit>
+          <option value="">Alle</option>
+          <% for (const c of categories) { %>
+            <option value="<%= c.slug %>" <%= filters.category === c.slug ? 'selected' : '' %>><%= c.name %> (<%= c.product_count %>)</option>
+          <% } %>
+        </select>
+      </div>
+      <div class="field">
+        <label for="supplier">Anbieter</label>
+        <select id="supplier" name="supplier" data-autosubmit>
+          <option value="">Alle</option>
+          <% for (const s of suppliers) { %>
+            <option value="<%= s.slug %>" <%= filters.supplier === s.slug ? 'selected' : '' %>><%= s.name %></option>
+          <% } %>
+        </select>
+      </div>
+      <% if (access.canSeePrices) { %>
+      <div class="grid-2">
+        <div class="field"><label for="min">Preis von</label><input type="text" id="min" name="min" value="<%= query.min || '' %>" inputmode="decimal"></div>
+        <div class="field"><label for="max">bis</label><input type="text" id="max" name="max" value="<%= query.max || '' %>" inputmode="decimal"></div>
+      </div>
+      <% } %>
+      <div class="field">
+        <label class="check"><input type="checkbox" name="inStock" value="1" <%= filters.inStock ? 'checked' : '' %>> nur lieferbare</label>
+        <label class="check"><input type="checkbox" name="negotiable" value="1" <%= filters.negotiable ? 'checked' : '' %>> Preis verhandelbar</label>
+      </div>
+      <div class="field">
+        <label for="sort">Sortierung</label>
+        <select id="sort" name="sort" data-autosubmit>
+          <% for (const [key, label] of [['relevance', 'Name'], ['price_asc', 'Preis aufsteigend'], ['price_desc', 'Preis absteigend'], ['newest', 'Neueste']]) { %>
+            <option value="<%= key %>" <%= filters.sort === key ? 'selected' : '' %>><%= label %></option>
+          <% } %>
+        </select>
+      </div>
+      <button type="submit" class="btn-block">Filtern</button>
+      <p class="small"><a href="/produkte">Filter zurücksetzen</a></p>
+    </form>
+  </aside>
+  <section>
+    <h1>Produkte <span class="muted small">(<%= results.length %> Treffer)</span></h1>
+    <% if (!results.length) { %>
+      <div class="panel">Keine Produkte gefunden. Tipp: Probieren Sie den <a href="/berater">Produktberater</a>.</div>
+    <% } %>
+    <div class="product-grid">
+      <% for (const p of results) { %><%- include('partials/product-card', { p }) %><% } %>
+    </div>
+  </section>
+</div>
+<%- include('partials/footer') %>

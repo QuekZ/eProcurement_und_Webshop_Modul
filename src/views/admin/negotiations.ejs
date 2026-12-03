@@ -1,0 +1,46 @@
+<%- include('partials/header') %>
+<div class="admin-top"><h1>Preisverhandlungen</h1></div>
+<form class="filters" method="get">
+  <select name="status" data-autosubmit>
+    <option value="">Alle Status</option>
+    <% for (const [key, label] of Object.entries(STATUS)) { %><option value="<%= key %>" <%= status === key ? 'selected' : '' %>><%= label %></option><% } %>
+  </select>
+</form>
+<% if (!items.length) { %><div class="panel muted">Keine Verhandlungen.</div><% } %>
+<% for (const n of items) { const discount = Math.round((1 - n.proposed_price_cents / n.list_price_cents) * 100); %>
+<div class="panel">
+  <div class="admin-top">
+    <h3>#<%= n.id %> · <%= n.product_name %> <span class="muted small">(<%= n.sku %>)</span></h3>
+    <span class="pill pill-<%= n.status %>"><%= STATUS[n.status] %></span>
+  </div>
+  <div class="grid-2">
+    <table class="kv small">
+      <tr><th>Kunde</th><td><%= n.customer_company ? n.customer_company + ' · ' : '' %><%= n.customer_name %><br><span class="muted"><%= n.customer_email %></span></td></tr>
+      <tr><th>Menge</th><td><%= n.quantity %></td></tr>
+      <tr><th>Listenpreis</th><td><%= money(n.list_price_cents) %></td></tr>
+      <tr><th>Vorschlag</th><td><strong><%= money(n.proposed_price_cents) %></strong> (<%= discount %> % Rabatt, gesamt <%= money(n.proposed_price_cents * n.quantity) %>)</td></tr>
+      <% if (n.customer_message) { %><tr><th>Nachricht</th><td>„<%= n.customer_message %>“</td></tr><% } %>
+      <% if (n.counter_price_cents) { %><tr><th>Gegenangebot</th><td><%= money(n.counter_price_cents) %></td></tr><% } %>
+      <% if (n.agreed_price_cents) { %><tr><th>Vereinbart</th><td><strong><%= money(n.agreed_price_cents) %></strong><%= n.valid_until ? ` · gültig bis ${date(n.valid_until)}` : '' %></td></tr><% } %>
+      <tr><th>Erstellt</th><td><%= date(n.created_at) %></td></tr>
+    </table>
+    <% if (['open', 'countered'].includes(n.status)) { %>
+    <form method="post" action="/admin/verhandlungen/<%= n.id %>">
+      <%- include('../partials/csrf') %>
+      <div class="field"><label for="msg-<%= n.id %>">Nachricht an den Kunden</label><textarea id="msg-<%= n.id %>" name="message" rows="2"></textarea></div>
+      <% if (n.status === 'open') { %>
+        <div class="field"><label for="counter-<%= n.id %>">Gegenangebot Stückpreis (€)</label><input type="text" id="counter-<%= n.id %>" name="counter_price" inputmode="decimal"></div>
+      <% } %>
+      <div class="actions">
+        <% if (n.status === 'open') { %>
+          <button type="submit" name="action" value="accept" class="btn-success">Annehmen</button>
+          <button type="submit" name="action" value="counter">Gegenangebot senden</button>
+        <% } %>
+        <button type="submit" name="action" value="reject" class="btn-danger">Ablehnen</button>
+      </div>
+    </form>
+    <% } %>
+  </div>
+</div>
+<% } %>
+<%- include('partials/footer') %>

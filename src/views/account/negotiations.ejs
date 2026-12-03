@@ -1,0 +1,34 @@
+<%- include('../partials/header') %>
+<p class="small muted"><a href="/konto">Mein Konto</a> › Preisverhandlungen</p>
+<h1>Meine Preisverhandlungen</h1>
+<% if (!negotiations.length) { %>
+  <div class="panel">Noch keine Verhandlungen. Bei Produkten mit „Preis verhandelbar“ können Sie auf der Produktseite einen Preisvorschlag senden.</div>
+<% } %>
+<% for (const n of negotiations) { %>
+<div class="panel">
+  <div class="admin-top">
+    <h3><a href="/produkt/<%= n.product_slug %>"><%= n.product_name %></a> · <%= n.quantity %> Stück</h3>
+    <span class="pill pill-<%= n.status %>"><%= STATUS[n.status] %></span>
+  </div>
+  <table class="kv small">
+    <tr><th>Listenpreis</th><td><%= money(n.list_price_cents) %></td></tr>
+    <tr><th>Ihr Vorschlag</th><td><%= money(n.proposed_price_cents) %><% if (n.customer_message) { %> – „<%= n.customer_message %>“<% } %></td></tr>
+    <% if (n.counter_price_cents) { %><tr><th>Gegenangebot</th><td><strong><%= money(n.counter_price_cents) %></strong></td></tr><% } %>
+    <% if (n.admin_message) { %><tr><th>Nachricht des Anbieters</th><td><%= n.admin_message %></td></tr><% } %>
+    <% if (n.agreed_price_cents) { %><tr><th>Vereinbarter Stückpreis</th><td><strong><%= money(n.agreed_price_cents) %></strong> (gesamt <%= money(n.agreed_price_cents * n.quantity) %>)</td></tr><% } %>
+    <% if (n.valid_until) { %><tr><th>Gültig bis</th><td><%= date(n.valid_until) %></td></tr><% } %>
+  </table>
+  <div class="actions mt">
+    <% if (n.status === 'countered') { %>
+      <form method="post" action="/konto/verhandlungen/<%= n.id %>/annehmen"><%- include('../partials/csrf') %><button class="btn-success" type="submit">Gegenangebot annehmen</button></form>
+    <% } %>
+    <% if (['open', 'countered'].includes(n.status)) { %>
+      <form method="post" action="/konto/verhandlungen/<%= n.id %>/ablehnen" data-confirm="Verhandlung wirklich beenden?"><%- include('../partials/csrf') %><button class="btn-secondary" type="submit"><%= n.status === 'open' ? 'Zurückziehen' : 'Ablehnen' %></button></form>
+    <% } %>
+    <% if (n.status === 'accepted') { %>
+      <form method="post" action="/warenkorb/add-negotiation"><%- include('../partials/csrf') %><input type="hidden" name="negotiation_id" value="<%= n.id %>"><button type="submit">Zum vereinbarten Preis in den Warenkorb</button></form>
+    <% } %>
+  </div>
+</div>
+<% } %>
+<%- include('../partials/footer') %>

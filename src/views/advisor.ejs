@@ -1,0 +1,60 @@
+<%- include('partials/header') %>
+<h1>Produktberater</h1>
+<p class="muted">Geben Sie Ihre Präferenzen an – wir bewerten jedes Produkt danach, wie gut es zu Ihnen passt (Präferenz-Matching).</p>
+<div class="layout-sidebar">
+  <form class="panel" method="get" action="/berater">
+    <input type="hidden" name="go" value="1">
+    <div class="field"><label for="keywords">Was suchen Sie?</label><input type="text" id="keywords" name="keywords" value="<%= prefs.keywords %>" placeholder="z. B. monitor usb-c"></div>
+    <div class="field">
+      <label for="category_id">Kategorie</label>
+      <select id="category_id" name="category_id">
+        <option value="">egal</option>
+        <% for (const c of categories) { %><option value="<%= c.id %>" <%= prefs.category_id === c.id ? 'selected' : '' %>><%= c.name %></option><% } %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="object_type">Produktart</label>
+      <select id="object_type" name="object_type">
+        <option value="">egal</option>
+        <% for (const [key, t] of Object.entries(OBJECT_TYPES)) { %><option value="<%= key %>" <%= prefs.object_type === key ? 'selected' : '' %>><%= t.label %></option><% } %>
+      </select>
+    </div>
+    <% if (access.canSeePrices) { %>
+    <div class="field"><label for="max_price">Budget pro Stück (€)</label><input type="text" id="max_price" name="max_price" value="<%= query.max_price || '' %>" inputmode="decimal"></div>
+    <% } %>
+    <div class="field"><label for="max_delivery_days">Lieferung spätestens in (Tagen)</label><input type="number" id="max_delivery_days" name="max_delivery_days" min="0" value="<%= prefs.max_delivery_days || '' %>"></div>
+    <div class="field">
+      <label for="quality">Qualität</label>
+      <select id="quality" name="quality">
+        <option value="">egal</option>
+        <% for (const q of ['Standard', 'Premium', 'Industrie', 'Zertifiziert']) { %><option <%= prefs.quality === q ? 'selected' : '' %>><%= q %></option><% } %>
+      </select>
+    </div>
+    <button type="submit" class="btn-block">Passende Produkte finden</button>
+  </form>
+
+  <section>
+    <% if (!submitted) { %>
+      <div class="panel muted">Füllen Sie das Formular aus, um Empfehlungen zu erhalten.</div>
+    <% } else if (!results.length) { %>
+      <div class="panel">Leider passt kein Produkt zu Ihren Präferenzen. Lockern Sie z. B. Budget oder Lieferzeit.</div>
+    <% } %>
+    <% for (const r of results) { const p = r.product; const t = getType(p.object_type); %>
+      <div class="card match">
+        <div class="product-image" style="aspect-ratio:1"><% if (p.image) { %><img src="/uploads/<%= p.image %>" alt=""><% } else { %><span class="placeholder"><%= t.icon %></span><% } %></div>
+        <div>
+          <h3><a href="/produkt/<%= p.slug %>"><%= p.name %></a></h3>
+          <p class="small"><span class="type-badge type-<%= p.object_type %>"><%= t.label %></span>
+            <% if (access.canSeePrices) { %> <strong><%= money(p.price_cents) %></strong><% } %></p>
+          <p class="small ok"><%= r.reasons.join(' · ') %></p>
+          <% if (r.misses.length) { %><p class="small muted"><%= r.misses.join(' · ') %></p><% } %>
+        </div>
+        <div class="right">
+          <div class="score"><%= r.score %>%</div>
+          <div class="score-bar" style="width:80px"><span style="width:<%= r.score %>%"></span></div>
+        </div>
+      </div>
+    <% } %>
+  </section>
+</div>
+<%- include('partials/footer') %>

@@ -1,0 +1,26 @@
+<%- include('../partials/header') %>
+<div class="admin-top"><h1>Kunden (Marktteilnehmer)</h1></div>
+<form class="filters" method="get">
+  <input type="search" name="q" value="<%= filters.q %>" placeholder="E-Mail, Name, Firma …">
+  <select name="status" data-autosubmit>
+    <option value="">Alle</option>
+    <% for (const [key, label] of Object.entries(STATUS)) { %><option value="<%= key %>" <%= filters.status === key ? 'selected' : '' %>><%= label %></option><% } %>
+  </select>
+  <button type="submit">Filtern</button>
+</form>
+<div class="panel table-wrap">
+  <table>
+    <thead><tr><th>Kunde</th><th>Ort</th><th>Freischaltung</th><th>Bonität</th><th>Registriert</th></tr></thead>
+    <% for (const c of items) { %>
+      <tr>
+        <td><a href="/admin/kunden/<%= c.id %>"><strong><%= c.company || `${c.first_name} ${c.last_name}` %></strong></a><br><span class="small muted"><%= c.email %></span></td>
+        <td class="small"><%= [c.zip, c.city].filter(Boolean).join(' ') %></td>
+        <td><span class="pill pill-<%= c.status %>"><%= STATUS[c.status] %></span></td>
+        <td><span class="pill pill-<%= c.credit_rating %>"><%= CREDIT_RATINGS[c.credit_rating] %></span></td>
+        <td class="small"><%= date(c.created_at, false) %></td>
+      </tr>
+    <% } %>
+  </table>
+  <% if (!items.length) { %><p class="muted">Keine Kunden gefunden.</p><% } %>
+</div>
+<%- include('../partials/footer') %>

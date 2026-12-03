@@ -1,0 +1,68 @@
+<%- include('../partials/header') %>
+<div class="admin-top">
+  <h1>Mein Konto</h1>
+  <div class="actions">
+    <a class="btn btn-secondary" href="/konto/verhandlungen">Meine Preisverhandlungen</a>
+    <form method="post" action="/konto/logout" class="inline"><%- include('../partials/csrf') %><button type="submit" class="btn-secondary">Abmelden</button></form>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="panel">
+    <h2>Meine Daten</h2>
+    <form method="post" action="/konto/profil">
+      <%- include('../partials/csrf') %>
+      <div class="field"><label>E-Mail</label><input type="email" value="<%= customer.email %>" disabled></div>
+      <div class="field"><label for="company">Firma</label><input type="text" id="company" name="company" value="<%= customer.company || '' %>"></div>
+      <div class="grid-2">
+        <div class="field"><label for="first_name">Vorname</label><input type="text" id="first_name" name="first_name" value="<%= customer.first_name %>" required></div>
+        <div class="field"><label for="last_name">Nachname</label><input type="text" id="last_name" name="last_name" value="<%= customer.last_name %>" required></div>
+      </div>
+      <div class="field"><label for="street">Straße</label><input type="text" id="street" name="street" value="<%= customer.street || '' %>"></div>
+      <div class="grid-3">
+        <div class="field"><label for="zip">PLZ</label><input type="text" id="zip" name="zip" value="<%= customer.zip || '' %>"></div>
+        <div class="field"><label for="city">Ort</label><input type="text" id="city" name="city" value="<%= customer.city || '' %>"></div>
+        <div class="field"><label for="country">Land</label><input type="text" id="country" name="country" value="<%= customer.country || '' %>"></div>
+      </div>
+      <div class="field"><label for="phone">Telefon</label><input type="text" id="phone" name="phone" value="<%= customer.phone || '' %>"></div>
+      <button type="submit">Speichern</button>
+    </form>
+  </div>
+  <div>
+    <div class="panel">
+      <h2>Konto-Status</h2>
+      <table class="kv">
+        <tr><th>Freischaltung</th><td><span class="pill pill-<%= customer.status %>"><%= STATUS[customer.status] %></span></td></tr>
+        <tr><th>Bonität</th><td><span class="pill pill-<%= customer.credit_rating %>"><%= CREDIT_RATINGS[customer.credit_rating] %></span></td></tr>
+        <tr><th>Kunde seit</th><td><%= date(customer.created_at, false) %></td></tr>
+      </table>
+    </div>
+    <div class="panel">
+      <h2>Support-Anfragen</h2>
+      <% if (!tickets.length) { %><p class="muted small">Keine Anfragen. <a href="/support">Neue Anfrage stellen</a></p><% } %>
+      <table class="small">
+        <% for (const t of tickets) { %>
+          <tr><td><a href="/support/ticket/<%= t.id %>">#<%= t.id %> <%= t.subject %></a></td><td><span class="pill pill-<%= t.status %>"><%= TICKET_STATUS[t.status] %></span></td></tr>
+        <% } %>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="panel table-wrap">
+  <h2>Meine Bestellungen</h2>
+  <% if (!orders.length) { %><p class="muted">Noch keine Bestellungen.</p><% } else { %>
+  <table>
+    <thead><tr><th>Nummer</th><th>Datum</th><th>Status</th><th class="right">Summe</th></tr></thead>
+    <% for (const o of orders) { %>
+      <tr>
+        <td><a href="/bestellung/<%= o.order_number %>"><%= o.order_number %></a></td>
+        <td><%= date(o.created_at) %></td>
+        <td><span class="pill pill-<%= o.status %>"><%= ORDER_STATUS[o.status] %></span></td>
+        <td class="right"><%= money(o.total_cents) %></td>
+      </tr>
+    <% } %>
+  </table>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

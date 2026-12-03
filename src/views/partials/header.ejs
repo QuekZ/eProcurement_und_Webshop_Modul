@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · <%= settings.shop_name %></title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/app.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-row">
+    <a class="logo" href="/"><%= settings.shop_name %></a>
+    <% if (access.canBrowse) { %>
+    <form class="header-search" action="/produkte" method="get" role="search">
+      <input type="search" name="q" placeholder="Produkte, Artikelnummern, Spezifikationen …" aria-label="Suche">
+      <button type="submit">Suchen</button>
+    </form>
+    <% } %>
+    <nav class="header-actions">
+      <% if (customer) { %>
+        <a href="/konto">👤 <%= customer.first_name %></a>
+      <% } else { %>
+        <a href="/konto/login">Anmelden</a>
+      <% } %>
+      <a href="/warenkorb" class="cart-link">🛒 Warenkorb<% if (cartCount) { %> <span class="badge"><%= cartCount %></span><% } %></a>
+    </nav>
+  </div>
+  <% if (access.canBrowse) { %>
+  <nav class="main-nav">
+    <div class="container">
+      <a href="/produkte" class="<%= path.startsWith('/produkt') ? 'active' : '' %>">Produkte</a>
+      <a href="/anbieter" class="<%= path.startsWith('/anbieter') ? 'active' : '' %>">Anbieter</a>
+      <a href="/berater" class="<%= path.startsWith('/berater') ? 'active' : '' %>">Produktberater</a>
+      <a href="/bestellstatus">Bestellstatus</a>
+      <a href="/support">Hilfe &amp; Kontakt</a>
+    </div>
+  </nav>
+  <% } %>
+</header>
+<% if (access.mode !== 'open') { %>
+<div class="market-banner market-<%= access.mode %>">
+  <div class="container">
+    <strong>Marktzugang: <%= MARKET_MODES[access.mode].label %></strong> – <%= MARKET_MODES[access.mode].description %>
+    <% if (customer && customer.status === 'pending') { %> Ihr Konto wartet noch auf Freischaltung.<% } %>
+  </div>
+</div>
+<% } %>
+<main class="container main">
+<% for (const f of flash) { %>
+  <div class="alert alert-<%= f.type %>"><%= f.message %></div>
+<% } %>

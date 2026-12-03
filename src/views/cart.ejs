@@ -1,0 +1,63 @@
+<%- include('partials/header') %>
+<%- include('partials/checkout-steps', { step: 1 }) %>
+<h1>Warenkorb</h1>
+<% for (const e of cart.errors) { %><div class="alert alert-info"><%= e %></div><% } %>
+<% if (cart.isEmpty) { %>
+  <div class="panel">Ihr Warenkorb ist leer. <a href="/produkte">Weiter einkaufen</a></div>
+<% } else { %>
+<div class="panel table-wrap">
+  <table>
+    <thead><tr><th>Artikel</th><th>Art</th><th class="right">Stückpreis</th><th>Menge</th><th class="right">Summe</th><th></th></tr></thead>
+    <tbody>
+    <% for (const l of cart.lines) { %>
+      <tr>
+        <td>
+          <a href="/produkt/<%= l.product.slug %>"><strong><%= l.product.name %></strong></a><br>
+          <span class="small muted"><%= l.product.sku %> · <%= l.type.requiresShipping ? `Versand in ca. ${l.product.delivery_days} Tagen` : 'Download' %></span>
+          <% if (l.price_source !== 'base') { %><br><span class="tag"><%= l.price_source === 'tier' ? 'Staffelpreis' : 'Verhandelter Preis' %></span><% } %>
+          <% for (const p of l.problems) { %><br><span class="small warn"><%= p %></span><% } %>
+        </td>
+        <td><span class="type-badge type-<%= l.object_type %>"><%= l.type.label %></span></td>
+        <td class="right nowrap"><%= money(l.unit_cents) %></td>
+        <td>
+          <% if (l.negotiation) { %>
+            <%= l.qty %> <span class="small muted">(fix)</span>
+          <% } else { %>
+          <form method="post" action="/warenkorb/update" class="qty-row">
+            <%- include('partials/csrf') %>
+            <input type="hidden" name="index" value="<%= l.index %>">
+            <input type="number" name="qty" value="<%= l.qty %>" min="0" aria-label="Menge">
+            <button type="submit" class="btn-small btn-secondary">↻</button>
+          </form>
+          <% } %>
+        </td>
+        <td class="right nowrap"><strong><%= money(l.line_cents) %></strong></td>
+        <td>
+          <form method="post" action="/warenkorb/remove">
+            <%- include('partials/csrf') %>
+            <input type="hidden" name="index" value="<%= l.index %>">
+            <button type="submit" class="link-button" title="Entfernen">✕</button>
+          </form>
+        </td>
+      </tr>
+    <% } %>
+    </tbody>
+  </table>
+</div>
+<div class="grid-2">
+  <div></div>
+  <div class="panel">
+    <%- include('partials/totals', { totals: cart.totals }) %>
+    <div class="mt">
+      <% if (cart.hasProblems) { %>
+        <p class="warn small">Bitte korrigieren Sie die markierten Positionen.</p>
+      <% } else if (access.canBuy) { %>
+        <a class="btn btn-large btn-block" href="/kasse">Zur Kasse</a>
+      <% } else { %>
+        <a class="btn btn-block" href="/konto/login?next=/kasse">Anmelden zum Bestellen</a>
+      <% } %>
+    </div>
+  </div>
+</div>
+<% } %>
+<%- include('partials/footer') %>

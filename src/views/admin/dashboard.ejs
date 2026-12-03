@@ -1,0 +1,40 @@
+<%- include('partials/header') %>
+<div class="admin-top"><h1>Dashboard</h1></div>
+
+<div class="stats">
+  <div class="card stat"><div class="value"><%= money(stats.revenue) %></div><div class="label">Umsatz (ohne Stornos)</div></div>
+  <a class="card stat" href="/admin/bestellungen"><div class="value"><%= stats.open_orders %></div><div class="label">Offene Bestellungen</div></a>
+  <a class="card stat" href="/admin/bestellungen"><div class="value"><%= stats.unpaid %></div><div class="label">Unbezahlte Bestellungen</div></a>
+  <a class="card stat" href="/admin/verhandlungen?status=open"><div class="value"><%= stats.open_negotiations %></div><div class="label">Offene Preisverhandlungen</div></a>
+  <a class="card stat" href="/admin/tickets?status=open"><div class="value"><%= stats.open_tickets %></div><div class="label">Offene Tickets</div></a>
+  <a class="card stat" href="/admin/kunden?status=pending"><div class="value"><%= stats.pending_customers %></div><div class="label">Kunden warten auf Freischaltung</div></a>
+  <a class="card stat" href="/admin/produkte"><div class="value"><%= stats.products %></div><div class="label">Aktive Produkte</div></a>
+  <div class="card stat"><div class="value"><%= mode.label %></div><div class="label">Marktzugang</div></div>
+</div>
+
+<div class="grid-2">
+  <div class="panel table-wrap">
+    <h2>Neueste Bestellungen</h2>
+    <% if (!recent.length) { %><p class="muted">Noch keine Bestellungen.</p><% } %>
+    <table class="small">
+      <% for (const o of recent) { %>
+        <tr>
+          <td><% if (admin.role === 'admin') { %><a href="/admin/bestellungen/<%= o.id %>"><%= o.order_number %></a><% } else { %><%= o.order_number %><% } %></td>
+          <td><%= o.company || `${o.first_name} ${o.last_name}` %></td>
+          <td><span class="pill pill-<%= o.status %>"><%= ORDER_STATUS[o.status] %></span></td>
+          <td class="right"><%= money(o.total_cents) %></td>
+        </tr>
+      <% } %>
+    </table>
+  </div>
+  <div class="panel table-wrap">
+    <h2>Niedriger Lagerbestand</h2>
+    <% if (!lowStock.length) { %><p class="muted">Alles ausreichend auf Lager.</p><% } %>
+    <table class="small">
+      <% for (const p of lowStock) { %>
+        <tr><td><a href="/admin/produkte/<%= p.id %>"><%= p.name %></a></td><td class="<%= p.stock === 0 ? 'warn' : '' %>"><%= p.stock %> Stück</td></tr>
+      <% } %>
+    </table>
+  </div>
+</div>
+<%- include('partials/footer') %>

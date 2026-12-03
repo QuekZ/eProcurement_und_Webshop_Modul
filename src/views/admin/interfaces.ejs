@@ -1,0 +1,33 @@
+<%- include('partials/header') %>
+<div class="admin-top"><h1>Schnittstellen</h1></div>
+<p class="muted">Maschinenlesbare Schnittstellen für Marktplätze, Einkaufssysteme (eProcurement) und den Logistikpartner. Kennungen und API-Schlüssel unter <a href="/admin/einstellungen">Einstellungen → Schnittstellen</a>.</p>
+
+<div class="panel table-wrap">
+  <h2>Endpunkte</h2>
+  <table class="small">
+    <thead><tr><th>Methode</th><th>URL</th><th>Format</th><th>Zugriff</th><th>Zweck</th></tr></thead>
+    <tr><td>GET</td><td><a class="code" href="/api/products" target="_blank">/api/products</a></td><td>JSON</td><td>öffentlich*</td><td>Produktdaten (Preise nur im offenen Markt)</td></tr>
+    <tr><td>GET</td><td><a class="code" href="/api/products.xml" target="_blank">/api/products.xml</a></td><td>XML (BMEcat-ähnlich)</td><td>öffentlich*</td><td>Katalogaustausch mit eProcurement-Systemen</td></tr>
+    <tr><td>GET</td><td><a class="code" href="/api/suppliers" target="_blank">/api/suppliers</a></td><td>JSON</td><td>öffentlich*</td><td>Marktpartner-Verzeichnis</td></tr>
+    <tr><td>GET</td><td class="code">/api/orders/{nummer}[.xml|.edi]</td><td>JSON / XML / EDIFACT</td><td>API-Key</td><td>Bestelldaten für ERP/Logistik</td></tr>
+    <tr><td>POST</td><td class="code">/api/logistics/status</td><td>JSON</td><td>API-Key</td><td>Lieferstatus-Rückmeldung des Logistikpartners</td></tr>
+  </table>
+  <p class="small muted">* im geschlossenen Markt nur mit API-Key. API-Key wird im Header <span class="code">X-API-Key</span> übergeben.</p>
+  <h3 class="mt">Beispiel: Statusmeldung des Logistikpartners</h3>
+  <pre class="code">curl -X POST <%= baseUrl %>/api/logistics/status \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: <%= settings.api_key %>" \
+  -d '{"order_number":"ES-2026-00001","status":"shipped","carrier":"DHL","tracking_number":"00340434161234567890"}'</pre>
+</div>
+
+<div class="panel table-wrap">
+  <h2>EDI-Postausgang <span class="muted small">(data/edi-outbox)</span></h2>
+  <p class="small muted">Hier landen die EDIFACT-ORDERS-Nachrichten, die über „An Logistik übergeben“ erzeugt wurden. In Produktion würden sie per AS2/SFTP an den Logistikpartner (GLN <%= settings.edi_receiver_id %>) übertragen.</p>
+  <% if (!outbox.length) { %><p class="muted">Noch keine Nachrichten.</p><% } %>
+  <table class="small">
+    <% for (const f of outbox) { %>
+      <tr><td><a href="/admin/schnittstellen/outbox/<%= f.name %>" target="_blank"><%= f.name %></a></td><td><%= f.size %> Bytes</td><td><%= date(f.mtime.toISOString()) %></td></tr>
+    <% } %>
+  </table>
+</div>
+<%- include('partials/footer') %>

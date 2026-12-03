@@ -1,0 +1,23 @@
+<%# Fortschrittsanzeige im Bestellprozess. Aufruf: include('partials/checkout-steps', { step: 1 | 2 | 3 }) %>
+<% const steps = [
+  { label: 'Warenkorb', href: '/warenkorb' },
+  { label: 'Adresse & Zahlung', href: '/kasse' },
+  { label: 'Bestätigung', href: null },
+]; %>
+<nav class="checkout-steps" aria-label="Bestellfortschritt">
+  <div class="checkout-progress" role="progressbar" aria-valuemin="1" aria-valuemax="<%= steps.length %>" aria-valuenow="<%= step %>">
+    <span style="width:<%= Math.round(((step - 1) / (steps.length - 1)) * 100) %>%"></span>
+  </div>
+  <ol>
+    <% steps.forEach((s, i) => { const n = i + 1; const state = n < step ? 'done' : n === step ? 'current' : 'todo'; %>
+      <li class="step-<%= state %>" <%- state === 'current' ? 'aria-current="step"' : '' %>>
+        <span class="step-dot"><%= state === 'done' ? '✓' : n %></span>
+        <% if (state === 'done' && s.href && step < steps.length) { %>
+          <a href="<%= s.href %>" class="step-label"><%= s.label %></a>
+        <% } else { %>
+          <span class="step-label"><%= s.label %></span>
+        <% } %>
+      </li>
+    <% }) %>
+  </ol>
+</nav>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · Admin · <%= settings.shop_name %></title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/app.js" defer></script>
+</head>
+<body>
+<div class="admin-body">
+  <nav class="admin-sidebar">
+    <a class="brand" href="/admin">⚙ <%= settings.shop_name %></a>
+    <% const nav = (href, key, label) => `<a href="${href}" class="${section === key ? 'active' : ''}">${label}</a>`; %>
+    <%- nav('/admin', 'dashboard', 'Dashboard') %>
+    <div class="group">Datenpflege</div>
+    <%- nav('/admin/produkte', 'produkte', 'Produkte') %>
+    <%- nav('/admin/kategorien', 'kategorien', 'Kategorien') %>
+    <%- nav('/admin/anbieter', 'anbieter', 'Anbieter') %>
+    <%- nav('/admin/faq', 'faq', 'FAQ') %>
+    <% if (admin.role === 'admin') { %>
+    <div class="group">Transaktionen</div>
+    <%- nav('/admin/bestellungen', 'bestellungen', 'Bestellungen') %>
+    <%- nav('/admin/verhandlungen', 'verhandlungen', 'Preisverhandlungen') %>
+    <%- nav('/admin/kunden', 'kunden', 'Kunden') %>
+    <%- nav('/admin/tickets', 'tickets', 'Support-Tickets') %>
+    <div class="group">System</div>
+    <%- nav('/admin/einstellungen', 'einstellungen', 'Einstellungen') %>
+    <%- nav('/admin/schnittstellen', 'schnittstellen', 'Schnittstellen') %>
+    <%- nav('/admin/benutzer', 'benutzer', 'Benutzer') %>
+    <% } %>
+    <div class="group"><%= admin.name %> (<%= admin.role %>)</div>
+    <a href="/" target="_blank">Shop ansehen ↗</a>
+    <form method="post" action="/admin/logout"><%- include('../../partials/csrf') %><button type="submit" class="link-button" style="color:#cbd5e1;padding:8px 20px">Abmelden</button></form>
+  </nav>
+  <main class="admin-main">
+  <% for (const f of flash) { %>
+    <div class="alert alert-<%= f.type %>"><%= f.message %></div>
+  <% } %>

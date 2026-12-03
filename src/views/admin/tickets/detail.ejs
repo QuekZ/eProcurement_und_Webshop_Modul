@@ -1,0 +1,30 @@
+<%- include('../partials/header') %>
+<p class="small muted"><a href="/admin/tickets">Support-Tickets</a> › #<%= ticket.id %></p>
+<div class="admin-top">
+  <h1>#<%= ticket.id %> <%= ticket.subject %></h1>
+  <span class="pill pill-<%= ticket.status %>"><%= STATUS[ticket.status] %></span>
+</div>
+<p class="small muted">
+  Von <%= ticket.name %> (<%= ticket.email %>)<%= ticket.customer_id ? '' : ' · Gast' %>
+  <% if (ticket.order_number) { %> · Bestellung <strong><%= ticket.order_number %></strong><% } %>
+</p>
+<div class="panel">
+  <% for (const m of ticket.messages) { %>
+    <div class="message message-<%= m.author_type %>">
+      <div class="small muted"><strong><%= m.author_name %></strong> · <%= date(m.created_at) %></div>
+      <div class="prewrap"><%= m.body %></div>
+    </div>
+  <% } %>
+  <form method="post" action="/admin/tickets/<%= ticket.id %>" class="mt">
+    <%- include('../../partials/csrf') %>
+    <div class="field"><label for="body">Antwort</label><textarea id="body" name="body" rows="4"></textarea></div>
+    <div class="actions">
+      <select name="status" style="width:auto">
+        <option value="">Status automatisch</option>
+        <% for (const [key, label] of Object.entries(STATUS)) { %><option value="<%= key %>"><%= label %></option><% } %>
+      </select>
+      <button type="submit">Senden / Speichern</button>
+    </div>
+  </form>
+</div>
+<%- include('../partials/footer') %>

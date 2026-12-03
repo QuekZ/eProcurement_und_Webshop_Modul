@@ -1,0 +1,18 @@
+<%- include('partials/header') %>
+<p class="small muted"><a href="/anbieter">Anbieter</a> › <%= supplier.name %></p>
+<div class="panel">
+  <h1><%= supplier.name %></h1>
+  <p><%= supplier.description %></p>
+  <table class="kv">
+    <tr><th>Standort</th><td><%= [supplier.city, supplier.country].filter(Boolean).join(', ') || '–' %></td></tr>
+    <tr><th>Zertifizierungen</th><td><%= supplier.certifications || '–' %></td></tr>
+    <tr><th>Bewertung</th><td><%= supplier.rating ? `★ ${supplier.rating.toLocaleString('de-DE')} / 5` : '–' %></td></tr>
+    <% if (supplier.website) { %><tr><th>Website</th><td><a href="<%= supplier.website %>" rel="noopener" target="_blank"><%= supplier.website %></a></td></tr><% } %>
+    <% if (supplier.email) { %><tr><th>E-Mail</th><td><%= supplier.email %></td></tr><% } %>
+  </table>
+</div>
+<h2>Produkte von <%= supplier.name %></h2>
+<div class="product-grid">
+  <% for (const p of products) { %><%- include('partials/product-card', { p }) %><% } %>
+</div>
+<%- include('partials/footer') %>

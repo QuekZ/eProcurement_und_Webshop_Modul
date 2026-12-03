@@ -1,0 +1,68 @@
+<%- include('partials/header') %>
+<%- include('partials/checkout-steps', { step: 2 }) %>
+<h1>Kasse</h1>
+<% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+<form method="post" action="/kasse">
+  <%- include('partials/csrf') %>
+  <div class="layout-sidebar" style="grid-template-columns: 1fr 380px;">
+    <div>
+      <div class="panel">
+        <h2>1. <%= cart.totals.needsShipping ? 'Rechnungs- und Lieferadresse' : 'Ihre Daten' %></h2>
+        <% if (!customer) { %><p class="small muted">Sie bestellen als Gast. <a href="/konto/login?next=/kasse">Anmelden</a> oder <a href="/konto/registrieren">Konto anlegen</a>.</p><% } %>
+        <div class="field"><label for="email">E-Mail *</label><input type="email" id="email" name="email" value="<%= values.email || '' %>" <%= customer ? 'readonly' : '' %> required></div>
+        <div class="field"><label for="company">Firma</label><input type="text" id="company" name="company" value="<%= values.company || '' %>"></div>
+        <div class="grid-2">
+          <div class="field"><label for="first_name">Vorname *</label><input type="text" id="first_name" name="first_name" value="<%= values.first_name || '' %>" required></div>
+          <div class="field"><label for="last_name">Nachname *</label><input type="text" id="last_name" name="last_name" value="<%= values.last_name || '' %>" required></div>
+        </div>
+        <div class="field"><label for="street">Straße und Hausnummer<%= cart.totals.needsShipping ? ' *' : '' %></label><input type="text" id="street" name="street" value="<%= values.street || '' %>" <%= cart.totals.needsShipping ? 'required' : '' %>></div>
+        <div class="grid-3">
+          <div class="field"><label for="zip">PLZ<%= cart.totals.needsShipping ? ' *' : '' %></label><input type="text" id="zip" name="zip" value="<%= values.zip || '' %>" <%= cart.totals.needsShipping ? 'required' : '' %>></div>
+          <div class="field"><label for="city">Ort<%= cart.totals.needsShipping ? ' *' : '' %></label><input type="text" id="city" name="city" value="<%= values.city || '' %>" <%= cart.totals.needsShipping ? 'required' : '' %>></div>
+          <div class="field"><label for="country">Land<%= cart.totals.needsShipping ? ' *' : '' %></label><input type="text" id="country" name="country" value="<%= values.country || 'DE' %>" <%= cart.totals.needsShipping ? 'required' : '' %>></div>
+        </div>
+        <div class="field"><label for="notes">Anmerkungen (z. B. Kostenstelle, Bestellreferenz)</label><textarea id="notes" name="notes" rows="2"><%= values.notes || '' %></textarea></div>
+      </div>
+
+      <div class="panel">
+        <h2>2. Zahlungsart</h2>
+        <% for (const m of methods) { %>
+          <label class="check">
+            <input type="radio" name="payment_method" value="<%= m.key %>" data-needs-card="<%= m.needsCard ? 1 : 0 %>" <%= !m.availability.ok ? 'disabled' : '' %> <%= values.payment_method === m.key ? 'checked' : '' %> required>
+            <span><strong><%= m.label %></strong><br><span class="small muted"><%= m.availability.ok ? m.description : m.availability.reason %></span></span>
+          </label>
+        <% } %>
+        <div id="card-fields" class="field mt" hidden>
+          <label for="card_number">Kartennummer (Demo)</label>
+          <input type="text" id="card_number" name="card_number" inputmode="numeric" autocomplete="off" placeholder="4242 4242 4242 4242">
+        </div>
+      </div>
+    </div>
+
+    <aside>
+      <div class="panel">
+        <h2>3. Bestellübersicht</h2>
+        <table class="small">
+          <% for (const l of cart.lines) { %>
+            <tr><td><%= l.qty %> × <%= l.product.name %><br><span class="muted"><%= l.type.label %><%= l.type.requiresShipping ? ` · Lieferung ca. ${l.product.delivery_days} Werktage` : ' · Download' %></span></td><td class="right nowrap"><%= money(l.line_cents) %></td></tr>
+          <% } %>
+        </table>
+        <%- include('partials/totals', { totals: cart.totals }) %>
+        <hr>
+        <!-- Rechtssicherer Vertragsabschluss -->
+        <label class="check small">
+          <input type="checkbox" name="accept_terms" value="1" required>
+          <span>Ich habe die <a href="/seite/agb" target="_blank">AGB</a> (Version <%= settings.terms_version %>) gelesen und akzeptiere sie. Die <a href="/seite/widerruf" target="_blank">Widerrufsbelehrung</a> habe ich zur Kenntnis genommen.</span>
+        </label>
+        <% if (cart.needsWithdrawalWaiver) { %>
+        <label class="check small">
+          <input type="checkbox" name="waive_withdrawal" value="1" required>
+          <span>Ich stimme ausdrücklich zu, dass mit der Bereitstellung der digitalen Inhalte vor Ablauf der Widerrufsfrist begonnen wird. Mir ist bekannt, dass ich dadurch mein Widerrufsrecht verliere (§ 356 Abs. 5 BGB).</span>
+        </label>
+        <% } %>
+        <button type="submit" class="btn-large btn-block mt">Zahlungspflichtig bestellen</button>
+      </div>
+    </aside>
+  </div>
+</form>
+<%- include('partials/footer') %>

@@ -1,0 +1,27 @@
+<%- include('../partials/header') %>
+<div class="admin-top">
+  <h1>Anbieter / Marktpartner</h1>
+  <a class="btn" href="/admin/anbieter/neu">+ Neuer Anbieter</a>
+</div>
+<form class="filters" method="get"><input type="search" name="q" value="<%= q %>" placeholder="Suchen …"><button type="submit">Suchen</button></form>
+<div class="panel table-wrap">
+  <table>
+    <thead><tr><th>Name</th><th>Standort</th><th>Zertifikate</th><th>Bewertung</th><th>Produkte</th><th></th></tr></thead>
+    <% for (const s of items) { %>
+      <tr>
+        <td><a href="/admin/anbieter/<%= s.id %>"><strong><%= s.name %></strong></a></td>
+        <td class="small"><%= [s.city, s.country].filter(Boolean).join(', ') %></td>
+        <td class="small"><%= s.certifications || '–' %></td>
+        <td><%= s.rating ? `★ ${s.rating}` : '–' %></td>
+        <td><%= s.product_count %></td>
+        <td class="nowrap">
+          <a class="btn btn-small btn-secondary" href="/admin/anbieter/<%= s.id %>">Bearbeiten</a>
+          <form method="post" action="/admin/anbieter/<%= s.id %>/loeschen" class="inline" data-confirm="Anbieter löschen? Produkte bleiben erhalten.">
+            <%- include('../../partials/csrf') %><button type="submit" class="btn-small btn-danger">Löschen</button>
+          </form>
+        </td>
+      </tr>
+    <% } %>
+  </table>
+</div>
+<%- include('../partials/footer') %>
